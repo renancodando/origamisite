@@ -1,6 +1,7 @@
 // RNCWEB | OrigamiSite
 import '@fontsource-variable/inter/wght.css';
 import './styles/base.css';
+import { mountJourney } from './components/journey.js';
 
 const menu = document.getElementById('site-menu');
 const toggle = document.querySelector('.menu-toggle');
@@ -21,3 +22,5 @@ document.addEventListener('keydown', (event) => {
         toggle.focus();
     }
 });
+
+mountJourney(document.querySelector('.site'));

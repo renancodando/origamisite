@@ -46,7 +46,7 @@ export function renderHero({ overview = false, artwork = '' } = {}) {
         </div>
     </div>`;
     const contents = `<div class="hero-visual">
-        <div class="hero-art" aria-hidden="true">${scopeArtwork(artwork, overview ? 'map' : 'main')}</div>
+        <div class="hero-art" aria-hidden="true">${scopeArtwork(overview ? artwork : artwork.replace('xMidYMax', 'xMidYMid'), overview ? 'map' : 'main')}</div>
         ${introduction}
         <ul class="hero-benefits" aria-label="Diferenciais apresentados na demonstração">
             ${benefits.map(([symbol, label]) => `<li>${icon(symbol)}<span>${label}</span></li>`).join('')}

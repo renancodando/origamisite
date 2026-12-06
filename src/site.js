@@ -1,23 +1,21 @@
 // RNCWEB | OrigamiSite
-import { brand } from './config/brand.js';
+import { repository as defaultRepository } from './adapters/local-repository.js';
+import { brandLogoUrl } from './components/brand-art.js';
 import { themeStyle } from './config/theme.js';
 import { assetUrl, escapeHtml } from './components/html.js';
 import { icon, logoMark } from './components/icons.js';
 import { paperLink, renderHero } from './sections/hero-shell.js';
 
-import { business } from './config/business.js';
-import { getChapters } from './config/features.js';
+import { features, getChapters } from './config/features.js';
 import { renderSections } from './sections/index.js';
 import { renderOverview } from './sections/overview.js';
-
-const chapters = getChapters();
 
 function navigation(items) {
     return items.map(({ id, label }) => `<a href="#${id}" data-nav="${id}">${label}</a>`).join('');
 }
 
-function header(items) {
-    const logoUrl = brand.logoMode !== 'procedural' && assetUrl(brand.logoSrc);
+function header(items, brand) {
+    const logoUrl = brandLogoUrl(brand);
     const mark = logoUrl
         ? `<img class="logo-mark custom-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brand.logoAlt)}" style="--logo-aspect:${Number(brand.aspectRatio) || 1}">`
         : logoMark();
@@ -42,7 +40,9 @@ function ruler(items) {
     </nav>`;
 }
 
-export function renderMetadata() {
+export function renderMetadata(repository = defaultRepository) {
+    const brand = repository.getBrand();
+    const business = repository.getBusiness();
     const title = `${brand.name} | Assistência técnica`;
     const canonical = business.domain
         ? `<link rel="canonical" href="${escapeHtml(business.domain)}" />`
@@ -56,16 +56,21 @@ export function renderMetadata() {
         <link rel="icon" href="${escapeHtml(assetUrl(brand.favicon) || '/favicon.svg')}" />`;
 }
 
-export function renderSite(artwork) {
-    return `<div class="site" style='${escapeHtml(themeStyle())}'>
+export function renderSite(
+    artwork,
+    { repository = defaultRepository, flags = features, tokens } = {},
+) {
+    const chapters = getChapters(flags);
+    const brand = repository.getBrand();
+    return `<div class="site" style='${escapeHtml(themeStyle(tokens))}'>
         <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
-        ${header(chapters.slice(0, -1))}
+        ${header(chapters.slice(0, -1), brand)}
         <div class="paper-stage" aria-hidden="true"><canvas class="paper-engine"></canvas></div>
         ${ruler(chapters)}
         <main id="conteudo" tabindex="-1">
-            ${renderHero({ artwork })}
-            ${renderSections()}
-            ${renderOverview(renderHero({ overview: true, artwork }))}
+            ${renderHero({ artwork, brand })}
+            ${renderSections(repository, flags)}
+            ${renderOverview(renderHero({ overview: true, artwork, brand }), { repository, flags })}
         </main>
         <footer class="site-footer"><a href="#inicio">Voltar ao início</a><span>${escapeHtml(brand.name)} · Demonstração</span></footer>
     </div>`;

@@ -33,8 +33,8 @@ export function renderContact(repository, number, visual = '') {
         <form class="contact-form" id="formulario-contato" method="dialog">
             <label>Nome (opcional) <input autocomplete="name" name="name" maxlength="100"></label>
             <label>Aparelho ou modelo <input autocomplete="off" name="model" required maxlength="120"></label>
-            <label class="full-field">Serviço
-                <select name="service" required>
+            <label class="full-field"><span id="contato-servico-label">Serviço</span>
+                <select name="service" aria-labelledby="contato-servico-label" required>
                     <option value="">Selecione</option>
                     ${serviceOptions.join('')}
                     <option value="_orientacao">Quero orientação</option>

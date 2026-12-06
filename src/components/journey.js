@@ -3,7 +3,7 @@ import { getScrollFrame, ramp, transitionAt } from '../animations/timeline.js';
 import { theme } from '../config/theme.js';
 
 const HERO_FOLDS = {
-    mountains: [754, 316, 0.02, 0.62, 30, 0],
+    mountains: [754, 316, 0.13, 0.79, 79, 0],
     tree: [145, 285, 0.15, 0.8, 74, -11],
     flowers: [123, 118, 0.36, 0.9, 78, 0],
     ribbon: [805, 205, 0.24, 0.82, 77, 15],
@@ -98,7 +98,6 @@ export function mountJourney(root) {
         if (
             preserveProgress &&
             lastFrame &&
-            !location.hash &&
             !root.querySelector('input:focus, select:focus, textarea:focus')
         ) {
             const start = stops.find((stop) => stop.id === lastFrame.from);
@@ -131,7 +130,8 @@ export function mountJourney(root) {
         stage.dataset.pose = t.toFixed(5);
         stage.dataset.progress = progress.toFixed(5);
 
-        const current = (t >= 0.85 ? to : from) === 'entrada' ? 'inicio' : t >= 0.85 ? to : from;
+        const activePose = t >= 0.85 ? to : from;
+        const current = activePose === 'entrada' ? 'inicio' : activePose;
         if (current !== lastActive) {
             lastActive = current;
             counter.textContent = String((indexed.get(current) ?? 0) + 1).padStart(2, '0');
@@ -186,21 +186,21 @@ export function mountJourney(root) {
 
     function loadEngine() {
         if (enginePromise || reduced.matches) return;
+        // A preferência pode mudar antes de o módulo terminar de carregar.
+        if (
+            !canvas.getContext('webgl2', {
+                alpha: true,
+                antialias: false,
+                powerPreference: 'low-power',
+            })
+        ) {
+            stage.dataset.engine = 'fallback';
+            return;
+        }
         stage.dataset.engine = 'loading';
         enginePromise = import('../engine/index.js')
             .then(({ createPaperEngine }) => {
                 if (reduced.matches) return;
-                // A inspeção separada evita o aviso de contexto emitido pelo Three.js sem WebGL.
-                if (
-                    !canvas.getContext('webgl2', {
-                        alpha: true,
-                        antialias: false,
-                        powerPreference: 'low-power',
-                    })
-                ) {
-                    stage.dataset.engine = 'fallback';
-                    return;
-                }
                 engine = createPaperEngine(canvas, { theme });
                 stage.dataset.engine = 'ready';
                 requestMeasure();
@@ -226,6 +226,23 @@ export function mountJourney(root) {
             }
         }
         requestMeasure();
+    });
+    root.querySelector('[data-overview-pose="identity"]')?.addEventListener('click', (event) => {
+        if (
+            event.button !== 0 ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            event.shiftKey ||
+            reduced.matches
+        )
+            return;
+        const hero = stops.find((stop) => stop.id === 'inicio');
+        if (!hero) return;
+        event.preventDefault();
+        history.pushState(null, '', '#inicio');
+        scrollTo({ top: hero.y, behavior: 'instant' });
+        root.querySelector('#inicio h1').focus({ preventScroll: true });
     });
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', onViewportResize, { passive: true });

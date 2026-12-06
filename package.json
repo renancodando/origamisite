@@ -6,7 +6,7 @@
     "author": "RNCWEB",
     "description": "Origami interativo de assistência técnica",
     "engines": {
-        "node": "^20.19.0 || >=22.12.0"
+        "node": "^20.19.0 || ^22.13.0 || >=24"
     },
     "scripts": {
         "dev": "vite --host 0.0.0.0",

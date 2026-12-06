@@ -150,7 +150,7 @@ export function renderPaperRelief(prefix) {
 
     return `<svg class="hero-relief" viewBox="0 0 1536 326" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs>
-            ${tones.map(([light, dark], i) => `<linearGradient id="${prefix}-shade-${i}" x2="${i % 2 ? '100%' : '30%'}" y2="${i % 3 ? '100%' : '60%'}"><stop stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`).join('')}
+            ${tones.map(([light, dark], i) => `<linearGradient id="${prefix}-shade-${i}" x2="${i % 2 ? '100%' : '30%'}" y2="${i % 3 ? '100%' : '60%'}"><stop stop-color="color-mix(in srgb, ${light} 75%, var(--paper-front))"/><stop offset="1" stop-color="color-mix(in srgb, ${dark} 75%, var(--paper-shadow))"/></linearGradient>`).join('')}
             <radialGradient id="${prefix}-light"><stop stop-color="var(--warm-light)" stop-opacity=".8"/><stop offset=".29" stop-color="#fff1d4" stop-opacity=".61"/><stop offset="1" stop-color="#fff8f0" stop-opacity="0"/></radialGradient>
             <linearGradient id="${prefix}-depth" x2="0" y2="100%"><stop stop-color="#5a4434" stop-opacity=".19"/><stop offset=".2" stop-color="#fff8ee" stop-opacity=".07"/><stop offset="1" stop-color="#fff8ee" stop-opacity=".15"/></linearGradient>
         </defs>

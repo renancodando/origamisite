@@ -18,6 +18,10 @@ export function createPaperEngine(canvas, { theme }) {
         antialias: false,
         powerPreference: 'low-power',
     });
+    const context = renderer.getContext();
+    const debugRenderer = context.getExtension('WEBGL_debug_renderer_info');
+    const device = debugRenderer ? context.getParameter(debugRenderer.UNMASKED_RENDERER_WEBGL) : '';
+    const software = /swiftshader|llvmpipe|software rasterizer/i.test(device ?? '');
     const scene = new Scene();
     const camera = new OrthographicCamera(-7, 7, 3.7, -3.7, 0.1, 42);
     const sheet = createSheet();
@@ -61,10 +65,13 @@ export function createPaperEngine(canvas, { theme }) {
         width = Math.max(1, Math.round(nextWidth));
         height = Math.max(1, Math.round(nextHeight));
         const density = globalThis.devicePixelRatio || 1;
-        const budget = Math.max(0.8, Math.sqrt(1850000 / (width * height)));
+        const budget = Math.max(
+            software ? 0.55 : 0.8,
+            Math.sqrt((software ? 400000 : 1850000) / (width * height)),
+        );
         const pixelRatio = Math.min(density, budget, width < 700 ? 1.3 : 1.65);
-        paper.uniforms.uFibers.value = width < 540 ? 0.45 : 1;
-        const shadows = width >= 680 && (globalThis.navigator.deviceMemory ?? 4) >= 4;
+        paper.uniforms.uFibers.value = software ? 0.25 : width < 540 ? 0.45 : 1;
+        const shadows = !software && width >= 680 && (globalThis.navigator.deviceMemory ?? 4) >= 4;
         key.castShadow = shadows;
         renderer.setPixelRatio(pixelRatio);
         renderer.setSize(width, height, false);

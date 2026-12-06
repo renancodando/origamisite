@@ -1,35 +1,49 @@
 /* RNCWEB | OrigamiSite */
+import { brandFace } from '../../components/brand-art.js';
+import { brand as defaultBrand } from '../../config/brand.js';
 
-const paper = [
-    '#fffdf7',
-    '#f5ece1',
-    '#ebe2d8',
-    '#e2d3c2',
-    '#d3c1ab',
-    '#b79f86',
-    '#aa8d70',
-    '#f9eedb',
-    '#f4d9b2',
-    '#8f6b4b',
-    '#e2d8cc',
-    '#c6b29c',
-    '#fff7e8',
-];
-const blue = [
-    '#e9edf0',
-    '#aec3d3',
-    '#769bb8',
-    '#547f9f',
-    '#3b6588',
-    '#224c70',
-    '#173b59',
-    '#224365',
-    '#366182',
-    '#6a92b4',
-    '#a1b7c8',
-    '#c3d0da',
-];
-const gold = ['#fff6d4', '#ffe29a', '#edbb62', '#c79336', '#8e581a', '#e6a947'];
+const shaded = (colors, token) =>
+    colors.map((color) => `color-mix(in srgb, ${color} 70%, var(--${token}))`);
+
+const paper = shaded(
+    [
+        '#fffdf7',
+        '#f5ece1',
+        '#ebe2d8',
+        '#e2d3c2',
+        '#d3c1ab',
+        '#b79f86',
+        '#aa8d70',
+        '#f9eedb',
+        '#f4d9b2',
+        '#8f6b4b',
+        '#e2d8cc',
+        '#c6b29c',
+        '#fff7e8',
+    ],
+    'paper-front',
+);
+const blue = shaded(
+    [
+        '#e9edf0',
+        '#aec3d3',
+        '#769bb8',
+        '#547f9f',
+        '#3b6588',
+        '#224c70',
+        '#173b59',
+        '#224365',
+        '#366182',
+        '#6a92b4',
+        '#a1b7c8',
+        '#c3d0da',
+    ],
+    'primary',
+);
+const gold = shaded(
+    ['#fff6d4', '#ffe29a', '#edbb62', '#c79336', '#8e581a', '#e6a947'],
+    'accent-gold',
+);
 const facet = (points, fill, extra = '') => `<polygon points="${points}" fill="${fill}" ${extra}/>`;
 const facets = (faces, colors = paper) =>
     faces.map(([shade, points]) => facet(points, colors[shade])).join('');
@@ -155,7 +169,7 @@ function shop() {
     `;
 }
 
-function about() {
+function about(brand) {
     return `
         ${sculpture(
             `
@@ -204,13 +218,16 @@ function about() {
             ])}
             <path d="M196 119l-8-35-9-7 7 46Z" fill="#edbe73"/><path d="M182 104l5-17 6 13 6 11-10-7-8 9Z" fill="#fff1bf"/>
             <path d="M60 119l7-17 5 7 4 11Z" fill="#fff5d2"/>
-            ${facets([
-                [12, '131,71 152,72 157,78 139,86 129,101 135,80'],
-                [4, '131,71 152,72 135,80'],
-                [6, '135,80 152,72 139,86'],
-                [2, '139,86 147,82 154,98'],
-                [0, '129,101 139,86 147,82'],
-            ])}
+            ${
+                brandFace(brand, { x: 128, y: 70, width: 29, height: 31 }) ||
+                facets([
+                    [12, '131,71 152,72 157,78 139,86 129,101 135,80'],
+                    [4, '131,71 152,72 135,80'],
+                    [6, '135,80 152,72 139,86'],
+                    [2, '139,86 147,82 154,98'],
+                    [0, '129,101 139,86 147,82'],
+                ])
+            }
             ${crease('M95 9l58 21 37 49m-70-52-1 40m-38-31L19 72M45 68v54M68 61l3 57', '.72')}
         `,
             'scene-facade',
@@ -271,7 +288,7 @@ function envelope() {
     );
 }
 
-function modelSheet(mode) {
+function modelSheet(mode, brand) {
     const shapes = {
         entry: [
             [0, '3,65 35,39 83,31 134,26 158,41 110,82'],
@@ -330,7 +347,8 @@ function modelSheet(mode) {
     };
     const mark =
         mode === 'identity'
-            ? facets(
+            ? brandFace(brand, { x: 60, y: 30, width: 46, height: 35 }) ||
+              facets(
                   [
                       [6, '68,33 102,29 96,43 57,63'],
                       [3, '68,33 84,38 57,63'],
@@ -389,16 +407,16 @@ const scenes = {
     reviews: ['0 0 124 30', reviews],
     contact: ['0 0 194 146', envelope],
     entry: ['0 9 165 83', () => modelSheet('entry')],
-    identity: ['0 8 165 83', () => modelSheet('identity')],
+    identity: ['0 8 165 83', (brand) => modelSheet('identity', brand)],
     expansion: ['0 7 165 83', () => modelSheet('expansion')],
     content: ['0 7 165 83', () => modelSheet('content')],
     navigation: ['0 6 180 84', () => modelSheet('navigation')],
     final: ['0 5 176 86', () => modelSheet('final')],
 };
 
-export function renderScene(name, className = '') {
+export function renderScene(name, className = '', brand = defaultBrand) {
     const scene = scenes[name];
     if (!scene) return '';
     const [viewBox, render] = scene;
-    return `<svg class="origami-scene origami-scene--${name} ${className}" xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" aria-hidden="true" focusable="false">${render()}</svg>`;
+    return `<svg class="origami-scene origami-scene--${name} ${className}" xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" aria-hidden="true" focusable="false">${render(brand)}</svg>`;
 }

@@ -146,7 +146,7 @@ canvas {
     height: 100%;
     display: grid;
     width: 100%;
-    grid-template-columns: minmax(200px, 1fr) auto minmax(245px, 1fr);
+    grid-template-columns: clamp(210px, 17.7vw, 360px) minmax(0, 1fr) auto;
     align-items: center;
     gap: clamp(12px, 2.8vw, 42px);
     padding-inline: 11.3% 2.3%;
@@ -437,8 +437,8 @@ canvas {
     font-size: clamp(38px, 5.2vw, 106px);
     margin: 0;
     line-height: 0.885;
-    font-weight: 760;
-    letter-spacing: -0.084em;
+    font-weight: 730;
+    letter-spacing: -0.073em;
     overflow-wrap: anywhere;
 }
 .hero-title em {
@@ -534,7 +534,8 @@ canvas {
     top: 6.4%;
 }
 .hero-compact .hero-title {
-    font-size: 3.45vw;
+    font-size: 3.24vw;
+    line-height: 0.86;
 }
 .hero-compact .hero-eyebrow {
     font-size: 0.8vw;
@@ -546,11 +547,23 @@ canvas {
     margin: 0.58vw 0 0.82vw;
 }
 .hero-compact .paper-button {
-    font-size: 0.79vw;
+    font-size: 0.74vw;
     min-height: 2.4vw;
 }
 .hero-compact .hero-benefits {
     top: 6%;
+    gap: 0.83vw;
+}
+.hero-compact .hero-benefits li {
+    min-height: 3vw;
+}
+.hero-compact .hero-actions {
+    margin-left: -1.25vw;
+}
+@media (max-width: 920px) {
+    .hero-compact .hero-actions {
+        margin-left: 0;
+    }
 }
 .base-chapter {
     min-height: 58vh;
@@ -669,7 +682,8 @@ canvas {
         gap: 8px;
         min-width: 0;
     }
-    .hero-benefits li {
+    .hero-benefits li,
+    .hero-compact .hero-benefits li {
         padding-inline: 14%;
         min-height: 47px;
     }
@@ -729,11 +743,8 @@ canvas {
     transform-origin: 14% 50%;
 }
 .hero:not(.hero-compact) .hero-benefits li {
-    transform: perspective(700px) rotateX(calc((1 - var(--hero-open, 1)) * 32deg));
+    transform: rotateX(calc((1 - var(--hero-open, 1)) * 32deg));
     transform-origin: center bottom;
-}
-.chapter [data-fold-panel] {
-    perspective: 1150px;
 }
 @media (min-width: 921px) and (prefers-reduced-motion: no-preference) {
     .commerce-chapter {
@@ -766,12 +777,26 @@ canvas {
 }
 .hero-compact .hero-demo-label {
     position: absolute;
-    top: 78%;
+    top: 77%;
 }
 @media (max-width: 670px) {
     .hero-demo-label,
     .hero-compact .hero-demo-label {
         position: static;
         margin: 8px 4px 0 auto;
+    }
+}
+.hero-title-line {
+    display: block;
+}
+.hero-title-line:last-child {
+    color: var(--primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .hero:not(.hero-compact) .hero-title-line {
+        transform: rotateX(
+            calc(-43deg * clamp(0, 1 - var(--hero-open, 1) - (2 - var(--line)) * 0.13, 1))
+        );
+        transform-origin: center bottom;
     }
 }

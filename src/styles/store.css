@@ -37,7 +37,7 @@
     margin: 0 auto;
     max-height: 23rem;
     filter: drop-shadow(0 0.4rem 0.5rem color-mix(in srgb, var(--tree-brown) 18%, transparent));
-    transform: perspective(1100px) rotateX(calc((1 - var(--chapter-open, 1)) * -74deg));
+    transform: rotateX(calc((1 - var(--chapter-open, 1)) * -74deg));
     transform-origin: 50% 95%;
 }
 

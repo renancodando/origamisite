@@ -58,7 +58,7 @@ function about(brand, number) {
     return `<div class="overview-card overview-card--about">
         ${heading('sobre', content.about.title, number, content.about.summary)}
         ${paperLink(`Conheça a ${escapeHtml(brand.shortName)}`, '#sobre')}
-        ${renderScene('about')}
+        ${renderScene('about', '', brand)}
     </div>`;
 }
 
@@ -85,7 +85,7 @@ function contact(number) {
     </div>`;
 }
 
-function gallery(number) {
+function gallery(number, brand) {
     return `<div class="overview-gallery">
         <div class="overview-heading"><span class="overview-number" aria-hidden="true">${number}</span>
             <div><h2 id="transformacao-titulo">Transformação<br />da Página</h2>
@@ -96,7 +96,7 @@ function gallery(number) {
             .map(
                 ({ id, target, label, note }, index) => `<li>
             <a href="#${target}"${id === 'identity' ? ' data-overview-pose="identity"' : ''}>
-                ${renderScene(id)}<strong>${label}</strong><span>${note}</span>
+                ${renderScene(id, '', brand)}<strong>${label}</strong><span>${note}</span>
             </a>
             ${index < transformations.length - 1 ? icon('arrow', 'overview-model-arrow') : ''}
         </li>`,
@@ -124,7 +124,7 @@ export function renderOverview(
                 ${flags.avaliacoes || flags.faq ? reviews(repository, numbers.get('avaliacoes'), flags) : ''}
                 ${contact(numbers.get('contato'))}
             </div>
-            ${gallery(numbers.get('transformacao'))}
+            ${gallery(numbers.get('transformacao'), repository.getBrand())}
         </div>
     </section>`;
 }

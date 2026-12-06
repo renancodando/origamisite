@@ -16,7 +16,8 @@ export function renderSections(repository = localRepository, flags = features) {
         servicos: (number) => renderServices(repository, number, flags),
         processo: renderProcess,
         loja: (number) => renderStore(repository, number),
-        sobre: (number) => renderAbout(repository, number, renderScene('about')),
+        sobre: (number) =>
+            renderAbout(repository, number, renderScene('about', '', repository.getBrand())),
         avaliacoes: (number) => renderReviews(repository, number, flags),
         contato: (number) => renderContact(repository, number, renderScene('contact')),
     };

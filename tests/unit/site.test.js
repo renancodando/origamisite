@@ -1,6 +1,11 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { assetUrl, escapeHtml } from '../../src/components/html.js';
+import { LocalContentRepository } from '../../src/adapters/local-repository.js';
+import { brand as defaultBrand } from '../../src/config/brand.js';
+import { features } from '../../src/config/features.js';
+import { theme } from '../../src/config/theme.js';
 import { renderMetadata, renderSite } from '../../src/site.js';
 
 test('sanitiza referências a ativos e escapa conteúdo textual', () => {
@@ -37,4 +42,29 @@ test('entrega conteúdo e navegação no HTML inicial', () => {
         assert.ok(html.includes(`id="${id}"`), id);
         assert.ok(html.includes(`href="#${id}"`), id);
     }
+});
+
+test('reaplica tema, logotipo e capítulos ao gerar o site para outra marca', () => {
+    const brand = {
+        ...defaultBrand,
+        name: 'Assistência Técnica Aurora',
+        shortName: 'Assistência Aurora',
+        logoMode: 'file',
+        logoSrc: '/assets/logo-autorizado.svg',
+        logoAlt: 'Aurora',
+        aspectRatio: 3,
+    };
+    const repository = new LocalContentRepository({ brand, products: [] });
+    const tokens = { ...theme, primary: '#72133b', paperBack: '#4a386d' };
+    const artwork = readFileSync(
+        new URL('../../src/assets/geometry/hero.svg', import.meta.url),
+        'utf8',
+    );
+    const html = renderSite(artwork, { repository, flags: { ...features, loja: false }, tokens });
+    assert.match(html, /--primary:#72133b/);
+    assert.match(html, /--paper-back:#4a386d/);
+    assert.match(html, /Assistência Aurora/);
+    assert.match(renderMetadata(repository), /Assistência Técnica Aurora/);
+    assert.equal([...html.matchAll(/<image href="\/assets\/logo-autorizado\.svg"/g)].length, 5);
+    assert.doesNotMatch(html, /\bid="loja"|href="#loja"/);
 });

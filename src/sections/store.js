@@ -417,7 +417,7 @@ export function mountStore(root, repository) {
 
     form.addEventListener('input', applyFilters);
     form.addEventListener('submit', (event) => event.preventDefault());
-    form.addEventListener('reset', () => queueMicrotask(() => selectCategory('')));
+    form.addEventListener('reset', () => requestAnimationFrame(() => selectCategory('')));
     bindImageFallback(grid);
     if (window.location.hash === '#acessorios') selectCategory('acessorios');
     window.addEventListener('hashchange', () => {

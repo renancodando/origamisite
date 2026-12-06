@@ -11,7 +11,9 @@ const vertexShader = /* glsl */ `
     varying vec2 vPaperUv;
     varying float vTone;
     #include <common>
-    #include <shadowmap_pars_vertex>
+    #ifdef PAPER_SHADOWS
+        #include <shadowmap_pars_vertex>
+    #endif
 
     void main() {
         vNormal = normal;
@@ -20,10 +22,12 @@ const vertexShader = /* glsl */ `
         vPaperUv = uv;
         vTone = aTone;
         vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-        vec3 transformedNormal = normalMatrix * normal;
         vec4 mvPosition = viewMatrix * worldPosition;
         gl_Position = projectionMatrix * mvPosition;
-        #include <shadowmap_vertex>
+        #ifdef PAPER_SHADOWS
+            vec3 transformedNormal = normalMatrix * normal;
+            #include <shadowmap_vertex>
+        #endif
     }
 `;
 
@@ -43,9 +47,11 @@ const fragmentShader = /* glsl */ `
     varying float vTone;
     uniform bool receiveShadow;
     #include <common>
-    #include <packing>
-    #include <shadowmap_pars_fragment>
-    #include <shadowmask_pars_fragment>
+    #ifdef PAPER_SHADOWS
+        #include <packing>
+        #include <shadowmap_pars_fragment>
+        #include <shadowmask_pars_fragment>
+    #endif
 
     float noise(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -63,9 +69,12 @@ const fragmentShader = /* glsl */ `
         vec3 valley = pow(max(vec3(0.0), 1.0 - vBarycentric * 5.0), vec3(3.0));
         float line = dot(lineShape, vCrease);
         float relief = dot(valley, vCrease);
-        float contact = 1.0 - getShadowMask();
-        float fibers = (noise(floor(vPaperUv * vec2(2240.0, 3120.0))) - 0.5)
-            * 0.022 * uFibers;
+        float contact = 0.0;
+        float fibers = 0.0;
+        #ifdef PAPER_SHADOWS
+            contact = 1.0 - getShadowMask();
+            fibers = (noise(floor(vPaperUv * vec2(2240.0, 3120.0))) - 0.5) * 0.022 * uFibers;
+        #endif
         vec3 paper = mix(uShadow, uFront, mix(0.85, shade, uRelief));
         paper = mix(paper, uWarm, max(0.0, fill) * 0.067 * uRelief);
         paper = mix(paper, uCrease, clamp(line * 0.66 + relief * 0.31 + contact * 0.23, 0.0, 0.65) * uRelief);
@@ -76,10 +85,10 @@ const fragmentShader = /* glsl */ `
     }
 `;
 
-export function createPaperMaterial(theme) {
+export function createPaperMaterial(theme, shadows) {
     return new ShaderMaterial({
         uniforms: UniformsUtils.merge([
-            UniformsLib.lights,
+            shadows ? UniformsLib.lights : {},
             {
                 uFront: { value: new Color(theme.paperFront) },
                 uBack: { value: new Color(theme.paperBack ?? theme.primary) },
@@ -91,7 +100,8 @@ export function createPaperMaterial(theme) {
                 uFibers: { value: 1 },
             },
         ]),
-        lights: true,
+        defines: shadows ? { PAPER_SHADOWS: 1 } : {},
+        lights: shadows,
         side: DoubleSide,
         vertexShader,
         fragmentShader,

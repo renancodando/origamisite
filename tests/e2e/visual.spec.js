@@ -47,6 +47,7 @@ test('captura o panorama e as dobras nos dois sentidos', async ({ page, browserN
 
     async function capture(filename, y) {
         await scrollTo(page, y);
+        await page.waitForTimeout(180);
         await page.screenshot({ path: join(output, filename), animations: 'disabled' });
         manifest.push({
             filename,

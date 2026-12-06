@@ -28,7 +28,7 @@ export function createPaperEngine(canvas, { theme }) {
     const solver = createFoldSolver(sheet);
     const angles = new Float64Array(sheet.creases.length);
     const history = createCreaseHistory(sheet);
-    const paper = createPaperMaterial(theme);
+    const paper = createPaperMaterial(theme, !software);
     const renderGeometry = createRenderGeometry(sheet);
     const mesh = new Mesh(renderGeometry.geometry, paper);
     const key = new DirectionalLight();
@@ -47,7 +47,7 @@ export function createPaperEngine(canvas, { theme }) {
     mesh.receiveShadow = true;
     scene.add(mesh, key);
     renderer.setClearColor(0, 0);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !software;
     renderer.shadowMap.type = PCFShadowMap;
 
     let width = 0;
@@ -66,8 +66,8 @@ export function createPaperEngine(canvas, { theme }) {
         height = Math.max(1, Math.round(nextHeight));
         const density = globalThis.devicePixelRatio || 1;
         const budget = Math.max(
-            software ? 0.55 : 0.8,
-            Math.sqrt((software ? 400000 : 1850000) / (width * height)),
+            software ? 0.42 : 0.8,
+            Math.sqrt((software ? 225000 : 1850000) / (width * height)),
         );
         const pixelRatio = Math.min(density, budget, width < 700 ? 1.3 : 1.65);
         paper.uniforms.uFibers.value = software ? 0.25 : width < 540 ? 0.45 : 1;

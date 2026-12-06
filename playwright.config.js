@@ -29,7 +29,7 @@ export default defineConfig({
     workers: 2,
     timeout: 30000,
     reporter: 'list',
-    use: { baseURL, trace: 'retain-on-failure' },
+    use: { baseURL, trace: process.env.ORIGAMI_TRACES === '1' ? 'retain-on-failure' : 'off' },
     projects: browserProjects,
     webServer: process.env.ORIGAMI_BASE_URL
         ? undefined

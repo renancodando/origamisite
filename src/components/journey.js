@@ -33,8 +33,7 @@ function mountHeroFolds(root) {
         .filter(([, values]) => values);
     const logomark = root.querySelector('.site-header .logo-mark:not(img)');
 
-    return (pose, motion) => {
-        if (!motion) return;
+    return (pose, markPose = 1) => {
         for (const [node, [x, y, start, end, maxTilt, maxYaw]] of art) {
             const angle = 1 - ramp(pose, start, end);
             const tilt = (angle * maxTilt * Math.PI) / 180;
@@ -48,7 +47,7 @@ function mountHeroFolds(root) {
             );
         }
         hero.style.setProperty('--hero-open', pose.toFixed(4));
-        if (logomark) logomark.style.setProperty('--mark-tilt', `${(1 - pose) * -36}deg`);
+        if (logomark) logomark.style.setProperty('--mark-tilt', `${(1 - markPose) * -36}deg`);
     };
 }
 
@@ -65,6 +64,7 @@ export function mountJourney(root) {
     let stops = [];
     let engine;
     let enginePromise;
+    let startScheduled = false;
     let lastY = -1;
     let lastFrame;
     let lastActive;
@@ -119,6 +119,12 @@ export function mountJourney(root) {
         if (document.hidden) return;
         if (needsMeasures) measure();
         const y = scrollY;
+        if (y > 0 && stage.dataset.engine === 'pending' && !startScheduled) {
+            startScheduled = true;
+            if ('requestIdleCallback' in window)
+                window.requestIdleCallback(loadEngine, { timeout: 500 });
+            else setTimeout(loadEngine, 0);
+        }
         if (y === lastY) return;
         lastY = y;
         const frame = getScrollFrame(y, stops);
@@ -144,9 +150,9 @@ export function mountJourney(root) {
             const heroPose = selectPanelPose(frame, 'inicio');
             const mobile = innerWidth <= 670;
             if (from === 'entrada') {
-                foldHero((mobile ? 0.44 : 0.31) + (mobile ? 0.56 : 0.69) * heroPose, true);
+                foldHero((mobile ? 0.44 : 0.31) + (mobile ? 0.56 : 0.69) * heroPose, heroPose);
             } else if (from === 'inicio' || to === 'inicio') {
-                foldHero(heroPose, true);
+                foldHero(heroPose);
             }
             const moving = new Set([from, to]);
             for (const id of new Set([...painted, ...moving])) {
@@ -185,6 +191,7 @@ export function mountJourney(root) {
     }
 
     function loadEngine() {
+        startScheduled = false;
         if (enginePromise || reduced.matches) return;
         // A preferência pode mudar antes de o módulo terminar de carregar.
         if (
@@ -213,7 +220,7 @@ export function mountJourney(root) {
     reduced.addEventListener('change', () => {
         if (reduced.matches) {
             stage.dataset.engine = 'reduced';
-            foldHero(1, true);
+            foldHero(1);
             for (const chapter of chapters) {
                 chapter.style.removeProperty('--chapter-open');
                 chapter.style.removeProperty('--overview-open');
@@ -222,7 +229,7 @@ export function mountJourney(root) {
             if (engine) stage.dataset.engine = 'ready';
             else {
                 enginePromise = undefined;
-                loadEngine();
+                stage.dataset.engine = 'pending';
             }
         }
         requestMeasure();
@@ -257,6 +264,4 @@ export function mountJourney(root) {
     stage.dataset.engine = reduced.matches ? 'reduced' : 'pending';
     measure();
     paint();
-    if ('requestIdleCallback' in window) window.requestIdleCallback(loadEngine, { timeout: 1400 });
-    else loadEngine();
 }

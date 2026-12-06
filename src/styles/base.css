@@ -396,7 +396,7 @@ canvas {
     min-width: 0;
 }
 .hero:not(.hero-compact) {
-    min-height: calc(148svh - var(--header-height));
+    min-height: calc(166svh - var(--header-height));
 }
 .hero-pin {
     --hero-height: calc(100svh - var(--header-height));
@@ -668,6 +668,9 @@ canvas {
         aspect-ratio: 1.65;
         z-index: 0;
         overflow: hidden;
+    }
+    .hero-art [data-hero-fold='tree'] {
+        translate: 245px 0;
     }
     .hero-art > svg {
         position: absolute;

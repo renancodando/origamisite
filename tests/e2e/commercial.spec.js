@@ -96,10 +96,9 @@ test('FAQ responde ao teclado e o formulário de contato preserva a validação 
     await openSite(page, '#contato');
     const contact = page.locator('#contato form');
     const submit = contact.getByRole('button', { name: 'Preparar mensagem' });
-    await submit.click();
     expect(await contact.evaluate((node) => node.checkValidity())).toBe(false);
     await contact.getByLabel('Aparelho ou modelo').fill('Aparelho de teste');
-    await chooseFirstOption(contact.getByLabel('Serviço', { exact: true }));
+    await contact.locator('select[name=service]').selectOption('troca-de-tela');
     await contact
         .getByLabel('Descreva o problema')
         .fill('Aparelho demora a carregar em rede elétrica.');

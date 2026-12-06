@@ -75,8 +75,9 @@ test('todos os capítulos aceitam acesso direto e o teclado mantém rolagem nati
         await expect(page.locator(`#${id}`)).toBeInViewport();
     }
 
-    await openSite(page);
-    await page.keyboard.press('Home');
+    await page.goto('/?teste=teclado');
+    await page.bringToFront();
+    await page.locator('#inicio .hero-eyebrow').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await page.keyboard.press('PageDown');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -88,6 +89,8 @@ test('todos os capítulos aceitam acesso direto e o teclado mantém rolagem nati
             ),
         )
         .toBeLessThanOrEqual(2);
+    await page.keyboard.press('Home');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 const viewports = [
@@ -107,28 +110,49 @@ const viewports = [
     [2560, 1080],
 ];
 
-for (const [width, height] of viewports) {
-    test(`layout ${width} × ${height} cabe na viewport ao ler e dobrar`, async ({ page }) => {
-        await disableWebGL(page);
-        await page.setViewportSize({ width, height });
-        await openSite(page);
-        const stops = await chapterStops(page);
-        expect(stops.at(-1)).toBeGreaterThan(stops[0]);
+test('a matriz responsiva cabe na viewport durante leitura e dobra', async ({ page }) => {
+    test.setTimeout(300000);
+    await disableWebGL(page);
+    await openSite(page);
 
-        for (const [index, start] of stops.entries()) {
-            const end = stops[index + 1] ?? start;
-            for (const position of [start, Math.round((start + end) / 2)]) {
-                await scrollTo(page, position);
+    for (const [width, height] of viewports) {
+        await test.step(`${width} × ${height}`, async () => {
+            await page.setViewportSize({ width, height });
+            await scrollTo(page, 0);
+            const stops = await chapterStops(page);
+            expect(stops.at(-1)).toBeGreaterThan(stops[0]);
+
+            const samples = stops.flatMap((start, index) => [
+                start,
+                Math.round((start + (stops[index + 1] ?? start)) / 2),
+            ]);
+            const overflow = await page.evaluate(async (positions) => {
+                const root = document.documentElement;
+                const failures = [];
+                for (const top of positions) {
+                    scrollTo({ top, behavior: 'instant' });
+                    await new Promise((resolve) =>
+                        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+                    );
+                    if (root.scrollWidth > root.clientWidth + 1) {
+                        failures.push({
+                            top,
+                            content: root.scrollWidth,
+                            viewport: root.clientWidth,
+                        });
+                    }
+                }
+                return failures;
+            }, samples);
+            expect(overflow).toEqual([]);
+
+            if (width === 390) {
+                await page.setViewportSize({ width: height, height: width });
                 await expectPageFits(page);
             }
-        }
-
-        if (width === 390) {
-            await page.setViewportSize({ width: height, height: width });
-            await expectPageFits(page);
-        }
-    });
-}
+        });
+    }
+});
 
 test('movimento reduzido preserva conteúdo, navegação e orçamento', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

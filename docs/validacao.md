@@ -56,3 +56,84 @@ cada região. A porcentagem de pixels RGB diferentes considera qualquer
 diferença de canal. Flutuações de fonte e captação JPEG podem influenciar esse
 indicador. A avaliação de posição, silhueta, material e legibilidade deve
 acompanhar as métricas.
+
+## Comparação de 1536 × 864
+
+O panorama foi capturado com DPR 1, fontes locais carregadas e a âncora
+`#transformacao` em pose estável. A comparação integral chegou a **SSIM
+0,43817**, erro absoluto médio de **38,013/255** e mediana global de
+**ΔE00 8,524**. A meta de SSIM do PDF é 0,92. A mediana global de ΔE00 mede o
+quadro inteiro. A meta do PDF se refere a regiões planas.
+
+A composição reproduz as posições relativas do título, telefone, árvore,
+pássaro, benefícios e faixas. O material tem menos granulação e oclusão que a
+referência. Os vincos de fundo, o volume da fita e a planta da fachada têm
+silhuetas e sombras diferentes. Foram ajustados a posição do menu, o tamanho
+do título, o espaçamento dos benefícios, a iluminação do fundo e as
+proporções dos painéis. O pacote de evidências contém a captura de desktop,
+a primeira viewport mobile, a sobreposição a 50%, o diff RGB e recortes a
+100% e 200%.
+
+A captura preliminar de movimentos contém 112 quadros em sete posições de
+cada uma das oito transições, nas duas direções, no build `ce631d3`. Alguns
+quadros seguidos do hero exibem retenção de pixels no compositor SwiftShader
+durante a captura. Uma captura estacionária do mesmo estado foi usada para
+conferir a silhueta. O panorama foi recapturado depois do ajuste de duração do
+hero e de rotação da marca.
+
+O solver mede a continuidade da folha de WebGL nos vínculos físicos. As
+esculturas e os controles são outras superfícies, com dobras sincronizadas
+à malha de base. A metamorfose de um único pedaço de papel em todas as
+esculturas e a ausência de contato global entre abas continuam sem validação.
+
+## Transferência do build
+
+| Recurso                          |  Tamanho |
+| -------------------------------- | -------: |
+| HTML e CSS, gzip                 |  51,0 kB |
+| JavaScript de interface, gzip    |  14,4 kB |
+| Inter latina, WOFF2              |  48,3 kB |
+| Motor Three.js e geometria, gzip | 135,2 kB |
+| Total aproximado com motor       |   249 kB |
+
+A abertura prepara a interface com DOM, CSS e SVG. A rolagem aciona a
+inicialização assíncrona do motor. O Vite sinaliza que o chunk de WebGL
+minificado passa de 500 kB antes da compressão. Em renderização por software,
+o motor reduz a resolução interna e emprega um shader de papel com vincos e
+luz analítica. O modo com GPU usa sombras direcionais em telas compatíveis.
+
+## Resultados funcionais e laboratoriais
+
+- Passaram 14 testes unitários. Passaram dez testes funcionais em cada
+  navegador headless, Chromium, Firefox e WebKit. A matriz de 14 larguras foi
+  exercitada nesses três navegadores. A captura visual foi executada à parte no
+  Chromium. O modo WebKit exigiu bibliotecas locais de execução nesta máquina.
+- O laboratório foi executado em Linux com dois vCPUs alocados, Chromium e
+  WebGL por SwiftShader. O Lighthouse 13.7 marcou desempenho 64 em desktop
+  e 61 no perfil mobile. LCP de 0,28 s e 1,50 s, respectivamente. O CLS foi
+  zero nos dois modos. O TBT foi 2.044 ms em desktop e 10.618 ms no modo
+  mobile. O carregamento inicial observado transferiu aproximadamente 116 kB,
+  com o motor assíncrono iniciando na rolagem.
+- A varredura de rolagem por seis segundos em cada perfil registrou 2,5 FPS em
+  desktop e 5,0 FPS no perfil mobile emulado com CPU limitada a 4×. Os
+  intervalos p95 foram 1.200 ms e 500 ms, respectivamente. A contagem de
+  elementos permaneceu estável, e o ensaio registrou zero erros da página.
+  As metas de Lighthouse e fluidez ficaram abaixo do aceite neste ambiente.
+- Sem medição em iOS ou Android físicos, GPU dedicada, leitor de tela real ou
+  zoom nativo de 200%. O INP p75 exige dados de campo.
+
+Com a prévia de produção rodando, os tempos de quadro podem ser coletados
+com o mesmo script.
+
+```sh
+ORIGAMI_TRACE_DURATION_MS=6000 node scripts/scroll-trace.mjs \
+    http://127.0.0.1:3000/ artifacts/scroll-trace.json
+```
+
+## Publicação
+
+O código e os testes estão na branch `main` de
+`renancodando/origamisite`. O GitHub retornou HTTP 403 à tentativa de ativar
+Pages pela integração. A prévia Cloud respondeu com o build de produção
+durante a sessão. O pacote estático pode ser servido a partir de qualquer
+host compatível com arquivos estáticos.

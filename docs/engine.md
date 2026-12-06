@@ -34,4 +34,4 @@ O material usa a paleta de `src/config/theme.js`, luz direcional ampla, sombras 
 
 ## Validação da malha
 
-O passo geométrico foi verificado em 101 amostras de cada uma das oito transições. A abertura máxima entre as pontas correspondentes de uma dobradiça foi de `5,48 × 10⁻¹⁵` unidades. Ensaios em Chromium com WebGL por SwiftShader confirmaram duas chamadas de desenho com sombras, retorno aos mesmos ângulos ao reverter, retenção da memória e recuperação após perda simulada do contexto. A verificação exclui contato global entre abas e geometria de esculturas analíticas.
+O passo geométrico foi verificado em 101 amostras de cada uma das oito transições. A abertura máxima entre as pontas correspondentes de uma dobradiça foi de `5,48 × 10⁻¹⁵` unidades. Ensaios em Chromium com WebGL por SwiftShader confirmaram retorno aos mesmos ângulos ao reverter, retenção da memória e recuperação após perda simulada do contexto. A inspeção do modo de sombras confirmou um lote principal e uma passagem de sombra. O modo de renderização por software usa um lote e resolução mais baixa. A verificação exclui contato global entre abas e geometria de esculturas analíticas.

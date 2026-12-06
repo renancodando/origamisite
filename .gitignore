@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env*
+.vs/
+bin/
+obj/
+.vercel/
+*.user
+*.suo
+*.log
+.cache/
+.DS_Store
+*.blend1
+screenshots/
+test-results/
+playwright-report/
+artifacts/

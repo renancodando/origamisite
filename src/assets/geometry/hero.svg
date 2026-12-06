@@ -1,0 +1,362 @@
+<svg class="hero-origami" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 326" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax meet">
+    <defs>
+        <linearGradient id="hero-paper-sun" x1=".1" y1=".05" x2=".9" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#fffcf6"/>
+            <stop offset=".5" stop-color="var(--paper-front, #f4eee6)"/>
+            <stop offset="1" stop-color="var(--paper-shadow, #e1d6c9)"/>
+        </linearGradient>
+        <linearGradient id="hero-paper-amber" x1="0" y1=".1" x2=".9" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#fffdf7"/>
+            <stop offset=".37" stop-color="#f6e9d3"/>
+            <stop offset=".79" stop-color="var(--warm-light, #f5c98d)"/>
+            <stop offset="1" stop-color="#fff2d8"/>
+        </linearGradient>
+        <linearGradient id="hero-paper-valley" x1=".1" y1="1" x2=".85" y2="0" gradientUnits="objectBoundingBox">
+            <stop stop-color="#746052"/>
+            <stop offset=".36" stop-color="#a99581"/>
+            <stop offset=".81" stop-color="var(--paper-shadow, #e1d6c9)"/>
+            <stop offset="1" stop-color="var(--paper-front, #f4eee6)"/>
+        </linearGradient>
+        <linearGradient id="hero-paper-ridge" x1=".1" y1=".85" x2=".9" y2=".05" gradientUnits="objectBoundingBox">
+            <stop stop-color="#fff7eb"/>
+            <stop offset=".36" stop-color="#e6d8c8"/>
+            <stop offset="1" stop-color="var(--paper-crease, #b8a89a)"/>
+        </linearGradient>
+        <linearGradient id="hero-paper-gold" x1=".1" y1="0" x2=".65" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#fff0d1"/>
+            <stop offset=".49" stop-color="#edc17f"/>
+            <stop offset="1" stop-color="#a57d55"/>
+        </linearGradient>
+        <linearGradient id="hero-blue-sun" x1="0" y1=".05" x2=".9" y2=".95" gradientUnits="objectBoundingBox">
+            <stop stop-color="#b8d6e6"/>
+            <stop offset=".56" stop-color="#6299bb"/>
+            <stop offset="1" stop-color="var(--primary, #24618f)"/>
+        </linearGradient>
+        <linearGradient id="hero-blue-mid" x1=".18" y1=".91" x2=".91" y2=".15" gradientUnits="objectBoundingBox">
+            <stop stop-color="var(--primary-dark, #103c5b)"/>
+            <stop offset=".61" stop-color="var(--primary, #24618f)"/>
+            <stop offset="1" stop-color="#6798bb"/>
+        </linearGradient>
+        <linearGradient id="hero-blue-valley" x1="0" y1="0" x2=".85" y2=".92" gradientUnits="objectBoundingBox">
+            <stop stop-color="#537fa0"/>
+            <stop offset=".51" stop-color="var(--primary-dark, #103c5b)"/>
+            <stop offset="1" stop-color="#182638"/>
+        </linearGradient>
+        <linearGradient id="hero-blue-ice" x1=".25" y1=".9" x2=".65" y2=".08" gradientUnits="objectBoundingBox">
+            <stop stop-color="#6498ba"/>
+            <stop offset=".52" stop-color="#adc8de"/>
+            <stop offset="1" stop-color="#e7e9e9"/>
+        </linearGradient>
+        <linearGradient id="hero-bark-sun" x1=".22" y1=".94" x2=".8" y2="0" gradientUnits="objectBoundingBox">
+            <stop stop-color="var(--tree-brown, #81502b)"/>
+            <stop offset=".51" stop-color="#bd8449"/>
+            <stop offset="1" stop-color="#f3c27f"/>
+        </linearGradient>
+        <linearGradient id="hero-bark-valley" x1=".05" y1=".97" x2=".84" y2=".1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#3c251d"/>
+            <stop offset=".62" stop-color="#704b31"/>
+            <stop offset="1" stop-color="#a47446"/>
+        </linearGradient>
+        <linearGradient id="hero-phone-rim" x1="0" y1="0" x2="1" y2=".14" gradientUnits="objectBoundingBox">
+            <stop stop-color="#725d4d"/>
+            <stop offset=".33" stop-color="#f9eee0"/>
+            <stop offset=".69" stop-color="#c2ad99"/>
+            <stop offset=".88" stop-color="#fff6ea"/>
+            <stop offset="1" stop-color="#957c63"/>
+        </linearGradient>
+        <linearGradient id="hero-phone-edge" x1=".1" y1="0" x2=".7" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#fffef8"/>
+            <stop offset=".13" stop-color="#c9b9a7"/>
+            <stop offset=".23" stop-color="#524b48"/>
+            <stop offset=".37" stop-color="#ebd5b9"/>
+            <stop offset=".55" stop-color="#917967"/>
+            <stop offset=".7" stop-color="#f4e7d9"/>
+            <stop offset=".88" stop-color="#ac8f70"/>
+            <stop offset="1" stop-color="#493d33"/>
+        </linearGradient>
+        <linearGradient id="hero-ribbon-back" x1="584" y1="119" x2="995" y2="236" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#615c56"/>
+            <stop offset=".08" stop-color="#b8aea1"/>
+            <stop offset=".24" stop-color="#e9d8c3"/>
+            <stop offset=".47" stop-color="#fff7e7"/>
+            <stop offset=".66" stop-color="#e1cbb0"/>
+            <stop offset=".87" stop-color="#9f9487"/>
+            <stop offset="1" stop-color="#ded5c9"/>
+        </linearGradient>
+        <linearGradient id="hero-ribbon-front" x1="575" y1="140" x2="1015" y2="249" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#9d7754"/>
+            <stop offset=".045" stop-color="#e8c9a5"/>
+            <stop offset=".11" stop-color="#fff7e5"/>
+            <stop offset=".24" stop-color="#d2baa0"/>
+            <stop offset=".48" stop-color="#f4eadc"/>
+            <stop offset=".72" stop-color="#fffaf1"/>
+            <stop offset=".88" stop-color="#e5cbac"/>
+            <stop offset="1" stop-color="#696156"/>
+        </linearGradient>
+        <radialGradient id="hero-contact">
+            <stop stop-color="#4e3020" stop-opacity=".55"/>
+            <stop offset=".45" stop-color="#684833" stop-opacity=".28"/>
+            <stop offset="1" stop-color="#78533a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="hero-warm">
+            <stop stop-color="#fffcef" stop-opacity=".93"/>
+            <stop offset=".26" stop-color="#fff1ce" stop-opacity=".72"/>
+            <stop offset=".6" stop-color="#ffd596" stop-opacity=".25"/>
+            <stop offset="1" stop-color="#f4c78b" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="hero-phone-clip">
+            <path d="M781 19Q788 13 800 11L902-4Q916-6 923 6L929 16 839 253Q834 267 822 270L685 253Q675 252 680 239L763 54Z"/>
+        </clipPath>
+        <g id="hero-flower">
+            <ellipse rx="19" ry="7" cy="4" fill="url(#hero-contact)" transform="rotate(-22)"/>
+            <g stroke="#a6cbdf" stroke-width=".28" stroke-linejoin="round">
+                <path d="M1 0-9-2-17-18-5-15Z" fill="url(#hero-blue-mid)"/>
+                <path d="M1 0-10-10-17-18-9-2Z" fill="url(#hero-blue-ice)"/>
+                <path d="M0 0-5-15 1-26 7-17Z" fill="url(#hero-blue-sun)"/>
+                <path d="M0 0 1-25 7-17 10-7Z" fill="url(#hero-blue-valley)"/>
+                <path d="M1 0 8-13 25-15 18-5Z" fill="url(#hero-blue-mid)"/>
+                <path d="M1 0 25-15 17-13 8-13Z" fill="url(#hero-blue-ice)"/>
+                <path d="M1 0 18-5 20 3 9 8Z" fill="url(#hero-blue-sun)"/>
+                <path d="M1 0 20 2 9 8 7 3Z" fill="#9fbfcf"/>
+                <path d="M1 0 8 8 8 15-4 11-8 4Z" fill="url(#hero-blue-valley)"/>
+                <path d="M1 0 8 15-5 11-3 5Z" fill="url(#hero-blue-sun)"/>
+                <path d="M1 0-7 8-25 5-15-2Z" fill="url(#hero-blue-mid)"/>
+                <path d="M1 0-7 8-25 5-13 4Z" fill="url(#hero-blue-ice)"/>
+            </g>
+            <path d="m-4 1 5-5 6 3-4 6Z" fill="#e5e5dc"/>
+            <path d="m-4 1 7 4-8-1Z" fill="#62859a"/>
+        </g>
+        <g id="hero-mark">
+            <path d="M8 11 69 10 79 22 56 45 75 86 48 71 38 57 2 105 17 67 9 54Z" fill="#183044" opacity=".37" transform="translate(3 5)"/>
+            <path d="M8 11 69 10 44 32 17 67Z" fill="url(#hero-blue-valley)"/>
+            <path d="M8 11 43 15 44 32Z" fill="#24577d"/>
+            <path d="M43 15 69 10 44 32Z" fill="url(#hero-blue-sun)"/>
+            <path d="M69 10 79 22 52 48 44 32Z" fill="url(#hero-blue-mid)"/>
+            <path d="M69 10 73 16 53 38 44 32Z" fill="#aed0df"/>
+            <path d="M44 32 52 48 2 105 17 67Z" fill="url(#hero-blue-ice)"/>
+            <path d="M44 32 17 67 2 105 34 58Z" fill="#eef2ed"/>
+            <path d="M52 48 57 43 75 86 48 71 38 57Z" fill="url(#hero-blue-valley)"/>
+            <path d="M57 43 75 86 48 71Z" fill="url(#hero-blue-ice)"/>
+            <path d="M48 71 38 57 52 48Z" fill="#517da1"/>
+            <path d="M9 54 8 11 17 67Z" fill="#7fa9c0"/>
+            <path d="M8 11 69 10M44 32 2 105M52 48 75 86" fill="none" stroke="#bad0db" stroke-opacity=".67" stroke-width=".65"/>
+        </g>
+    </defs>
+    <g id="hero-sculpture">
+        <g data-hero-fold="mountains" stroke-width=".48" stroke-linejoin="round" stroke="#c4d0d5">
+            <ellipse cx="790" cy="314" rx="611" ry="17" fill="url(#hero-contact)" stroke="none"/>
+            <path d="m167 312 48-37 31 19 26-9 63 34-62 4Z" fill="#779db5"/>
+            <path d="m167 312 48-37-3 31Z" fill="#557188"/>
+            <path d="m212 306 3-31 31 19Z" fill="url(#hero-blue-ice)"/>
+            <path d="m212 306 34-12 30 24Z" fill="#aec4cb"/>
+            <path d="m246 294 26-9 4 33Z" fill="#dbe7e8"/>
+            <path d="m272 285 41 25-37 8Z" fill="#6e95ae"/>
+            <path d="m292 316 51-27 40 12 70-17-35 40Z" fill="url(#hero-paper-sun)" stroke="#f2e8db"/>
+            <path d="m292 316 51-27-13 25Z" fill="#faf5eb" stroke="#f2e8db"/>
+            <path d="m330 314 13-25 40 12Z" fill="#e8d9c8" stroke="#f2e8db"/>
+            <path d="m330 314 53-13-13 18Z" fill="#f4ede5" stroke="#f2e8db"/>
+            <path d="m370 319 63-23 33-21 49 13 37-28 16-32-58-58 71 37 14 23 24 33 49 38-90 22Z" fill="url(#hero-blue-mid)"/>
+            <path d="m370 319 63-23-29 29Z" fill="#83b5d4"/>
+            <path d="m404 325 29-29 33-21-6 40Z" fill="#4f82ab"/>
+            <path d="m460 315 6-40 49 13Z" fill="#4f7d9c"/>
+            <path d="m460 315 55-27-25 28Z" fill="#9ab7cb"/>
+            <path d="m490 316 25-28 37-28 16-32-8 69Z" fill="#43769c"/>
+            <path d="m510 170 74 35 11 25-27-2Z" fill="url(#hero-blue-valley)"/>
+            <path d="m510 170 70 25 15 35-11-19Z" fill="url(#hero-paper-sun)"/>
+            <path d="m510 170 58 58 21 23-21-42Z" fill="#4f7696"/>
+            <path d="m568 228 27 2-6 21Z" fill="#123d60"/>
+            <path d="m560 297 8-69 21 23 30 12Z" fill="#628ba9"/>
+            <path d="m589 251 6-21 24 33Z" fill="#2d6a97"/>
+            <path d="m560 297 59-34 49 38-96 19Z" fill="#bdd1dd"/>
+            <path d="m920 309 81-23 33-38 18-62 75-38-48 93 59 16 70 35 42 15 43-28 32-18 54 41 51 17-136 6Z" fill="#4d86ac"/>
+            <path d="m920 309 81-23 33-38 7 25-59 44Z" fill="#aacddd"/>
+            <path d="m1001 286 33-38 7 25Z" fill="#164b72"/>
+            <path d="m1034 248 18-62 21 9 6 46Z" fill="url(#hero-paper-sun)"/>
+            <path d="m1052 186 75-38-54 47Z" fill="#fff6e8"/>
+            <path d="m1073 195 54-47-48 93Z" fill="url(#hero-blue-mid)"/>
+            <path d="m1073 195 6 46-45 7Z" fill="#24597e"/>
+            <path d="m1041 273-7-25 45-7Z" fill="#517991"/>
+            <path d="m1041 273 38-32 35 40-16 10Z" fill="url(#hero-blue-sun)"/>
+            <path d="m1079 241 59 16-24 24Z" fill="#5f8da9"/>
+            <path d="m1114 281 24-24 66 39-55 15Z" fill="url(#hero-blue-mid)"/>
+            <path d="m1149 311 55-15 42 15-40 13Z" fill="#659bbb"/>
+            <path d="m1204 296 46 11 43-28-36 41Z" fill="#a2bdcb"/>
+            <path d="m1257 320 36-41 32-18-16 52Z" fill="url(#hero-blue-valley)"/>
+            <path d="m1309 313 16-52 54 41-30 12Z" fill="url(#hero-blue-sun)"/>
+            <path d="m1349 314 30-12 51 17-134 7Z" fill="#b3cedb"/>
+            <path d="m1052 186 21 9 54-47m-93 100 45-7 35 40m179-2 32-18" fill="none" stroke="#f3eee4" stroke-opacity=".7" stroke-width=".64"/>
+        </g>
+        <g data-hero-fold="tree">
+            <ellipse cx="147" cy="300" rx="78" ry="19" fill="url(#hero-contact)" transform="rotate(-10 147 300)"/>
+            <path d="m86 321 39-52 8-28-20-19-19-36 17-32 25-31 7-39-13-27-7-13 7-4 7 18 16 26-2 26 17-35 20-12 7-15 6 2-9 17-20 16-12 41-22 44-8 23 32 34 27 29 18-9-9 44-24 16-18-24-26 12Z" fill="url(#hero-bark-valley)"/>
+            <path d="m86 321 39-52 38-15-28 37Z" fill="url(#hero-bark-valley)"/>
+            <path d="m86 321 49-30 39-11-8 15-36 4Z" fill="#c89d70"/>
+            <path d="m86 321 44-22 28-11-3 8-17 1Z" fill="#6e4b35"/>
+            <path d="m125 269 8-28 30 13-28 37Z" fill="#684025"/>
+            <path d="m135 291 28-37 23 1-12 25Z" fill="url(#hero-bark-sun)"/>
+            <path d="m166 295 8-15 12-25 11 38-16-2Z" fill="url(#hero-bark-valley)"/>
+            <path d="m186 255 21-11-9 49-7-8Z" fill="url(#hero-bark-sun)"/>
+            <path d="m197 293 10-49 8-8-7 49-6 14Z" fill="#e6ad6c"/>
+            <path d="m163 254 11-23 12 24-12 25Z" fill="#d59b5e"/>
+            <path d="m133 241 28-7 13-3-11 23Z" fill="url(#hero-bark-valley)"/>
+            <path d="m133 241-20-19-19-36 36 15 31 33Z" fill="url(#hero-bark-sun)"/>
+            <path d="m133 241-20-19 17-21 14 27Z" fill="#7d5739"/>
+            <path d="m113 222-19-36 15 6 21 9Z" fill="#ae7e51"/>
+            <path d="m94 186 17-32 25-31-10 31-9 36-8 2Z" fill="#452e22"/>
+            <path d="m109 192 8-2 9-36 10-31 14-7-4 32-16 31-13 17Z" fill="url(#hero-bark-sun)"/>
+            <path d="m111 154 25-31 12-8-26 32Z" fill="#875132"/>
+            <path d="m136 123 7-39 10 0-3 32Z" fill="url(#hero-bark-valley)"/>
+            <path d="m143 84-13-27 7 1 16 26-8 13Z" fill="url(#hero-bark-sun)"/>
+            <path d="m130 57-7-13 7-4 7 18Z" fill="#946442"/>
+            <path d="m150 116 3-32 14-11-10 22Z" fill="#846344"/>
+            <path d="m150 116 17-43 19-12 6 5-20 16-9 27Z" fill="#513425"/>
+            <path d="m167 73 19-12 9-13 6 2-9 16-6-3Z" fill="#ba8b5e"/>
+            <path d="m112 153-8-19-15-14 5-14 6 1-1 11 20 17 5 7Z" fill="url(#hero-bark-valley)"/>
+            <path d="m104 134-15-14 5-14 6 1-1 11 20 17Z" fill="#c39669"/>
+            <path d="m122 148-1-17-19-23 3-5 19 17 11 15Z" fill="url(#hero-bark-sun)"/>
+            <path d="m125 159 30-7 28-11 21-18 3 5-18 19-25 17-35 12Z" fill="url(#hero-bark-valley)"/>
+            <path d="m125 159 30-7 28-11-18 16-36 19Z" fill="url(#hero-bark-sun)"/>
+            <path d="m155 152 16 8 27 9 18-11 6-15 5-4-5 19-22 17-31-7-12-5Z" fill="#775133"/>
+            <path d="m169 160 29 9 3 6-32-7Z" fill="#be935f"/>
+            <path d="m94 186 19 26-21-4-19-11-7-5 6-8 8 12 16 2Z" fill="url(#hero-bark-valley)"/>
+            <path d="m73 197 23 1 17 14-21-4Z" fill="url(#hero-bark-sun)"/>
+            <path d="M86 321 125 269 163 254 174 231M94 186l36 15 31 33m-50-80 25-31 7-39-13-27m22 58 20-33 20-16m-65 92 57-17m-29 11 43 17" fill="none" stroke="#e6bd90" stroke-opacity=".48" stroke-width=".7"/>
+            <g data-hero-fold="flowers">
+                <use href="#hero-flower" transform="translate(126 50) rotate(-17) scale(.94)"/>
+                <use href="#hero-flower" transform="translate(102 102) rotate(4) scale(1.0)"/>
+                <use href="#hero-flower" transform="translate(84 191) rotate(-29) scale(.79)"/>
+                <use href="#hero-flower" transform="translate(183 135) rotate(14) scale(.78)"/>
+                <use href="#hero-flower" transform="translate(199 62) rotate(29) scale(.55)"/>
+                <use href="#hero-flower" transform="translate(223 145) rotate(22) scale(.52)"/>
+            </g>
+        </g>
+        <g data-hero-fold="ribbon">
+            <path d="M592 139Q596 89 707 84c102-7 223 27 277 60q33 20 33 47l-13 12q18-26-32-49c-66-31-170-56-271-52q-80 3-101 43Z" fill="url(#hero-ribbon-back)"/>
+            <path d="M592 139Q596 89 707 84c102-7 223 27 277 60q27 17 32 37" fill="none" stroke="#fff8eb" stroke-opacity=".8" stroke-width="1.3"/>
+            <path d="M600 118 626 106l-14 31-16 3Zm37-20 34-8 16 13-61 10Zm43-10 38-5 27 18-47 2Zm90-2 40 8 44 28-42-10Zm114 24 34 9 5 17-29-10Z" fill="#fffcf0" opacity=".24"/>
+            <path d="m603 124 25-19m44-15 15 13m32-20 25 17m67-6 42 27m64-2 7 17" fill="none" stroke="#efdbc2" stroke-opacity=".6" stroke-width=".65"/>
+        </g>
+        <g data-hero-fold="base-back">
+            <path d="m564 295 47-65 30 30L650 160l69 79L759 192l57 46 47-44 28-1 60-30-20 79 73 15 54 1-56 32-118 34-225-4Z" fill="url(#hero-paper-ridge)"/>
+            <path d="m564 295 47-65 13 48Z" fill="url(#hero-paper-valley)"/>
+            <path d="m611 230 30 30-17 18Z" fill="#e8d8c5"/>
+            <path d="m640 260 10-100 27 33 19 75Z" fill="url(#hero-paper-amber)"/>
+            <path d="m650 160 69 79-23 29-19-75Z" fill="url(#hero-paper-valley)"/>
+            <path d="m696 268 23-29 40-47-8 86Z" fill="url(#hero-paper-sun)"/>
+            <path d="m751 278 8-86 57 46Z" fill="url(#hero-paper-valley)"/>
+            <path d="m816 238 47-44 28-1-21 87Z" fill="#e4bd8a"/>
+            <path d="m870 280 21-87 60-30-20 79Z" fill="url(#hero-paper-amber)"/>
+            <path d="m891 193 60-30-49 33-32 84Z" fill="url(#hero-paper-gold)"/>
+            <path d="m931 242 20-79-41 92Z" fill="#d8be9e"/>
+            <path d="m931 242 73 15 54 1-56 32Z" fill="url(#hero-paper-sun)"/>
+            <path d="m1002 290 56-32-32 16Z" fill="#927352"/>
+            <path d="M647 196l3-36 27 33 19 75m195-75 60-30-20 79" fill="none" stroke="#fff4dc" stroke-width="1.4" stroke-opacity=".82"/>
+        </g>
+        <g data-hero-fold="phone">
+            <path d="M799 13 905-4Q925-8 934 3l12 20q5 13-2 30l-88 209Q849 277 836 278L687 258q-9-2-7-16l89-201q10-22 30-28Z" fill="url(#hero-phone-rim)" stroke="#fcf4e6" stroke-width="1.25"/>
+            <path d="m924 6 10-2 12 19q5 13-2 30l-87 210q-8 16-21 15l-14-8 15-19 92-231Z" fill="url(#hero-phone-edge)" stroke="#9c8a7a" stroke-width=".65"/>
+            <path d="m929 15 15 16-4 12-11-13-92 228-6 12-8-2 22-52Z" fill="#322f2d" opacity=".69"/>
+            <path d="m927 28 11 12-84 214-9 13-10 3 9-16Z" fill="url(#hero-phone-rim)"/>
+            <path d="M912 97q3-5 5-3l1 3-15 40q-2 5-5 5l-1-3Zm-17 46q3-5 5-3l1 3-15 39q-2 5-5 5l-1-3Z" fill="#5d5148" stroke="#e3cabb" stroke-width="1.3"/>
+            <path d="M912 99q2-4 4-3l-15 41q-1 3-3 3Zm-17 46q2-4 4-3l-15 40q-1 3-3 3Z" fill="#c5b4a2"/>
+            <path d="M781 19Q788 13 800 11L902-4Q916-6 923 6L929 16 839 253Q834 267 822 270L685 253Q675 252 680 239L763 54Z" fill="#d8d1c9" stroke="#faf2e3" stroke-width="2.7"/>
+            <g data-hero-fold="phone-face" clip-path="url(#hero-phone-clip)" stroke-width=".62" stroke-linejoin="round" stroke="#f2ede7" stroke-opacity=".62">
+                <path d="m780 15 72-14-38 28-50 29Z" fill="#fff9ec"/>
+                <path d="m764 58 50-29-13 67-50-13Z" fill="#f4ebdb"/>
+                <path d="m814 29 38-28 52-7-74 41Z" fill="#e9decf"/>
+                <path d="m814 29 16 6-29 61Z" fill="#f3e8d9"/>
+                <path d="m830 35 74-41 24 25-97 58-30 19Z" fill="url(#hero-paper-sun)"/>
+                <path d="m831 77 97-58-74 89-53-12Z" fill="#c9c5c1"/>
+                <path d="m854 108 74-89-36 96Z" fill="#e6e4df"/>
+                <path d="m854 108 38 7-51 21Z" fill="#cad8e6"/>
+                <path d="m751 83 50 13-29 26-26 8Z" fill="#fbf3e7"/>
+                <path d="m746 130 26-8-24 57-36 28Z" fill="#ececf1"/>
+                <path d="m772 122 29-26 53 12-17 49-26 2Z" fill="#d4dce5"/>
+                <path d="m772 122 39 37-63 20Z" fill="#a7bccf"/>
+                <path d="m854 108 38 7-55 42Z" fill="#98b3c8"/>
+                <path d="m811 159 26-2 55-42-20 52-27 18Z" fill="#7498ba"/>
+                <path d="m845 185 27-18-18 47-24-19Z" fill="#507b9e"/>
+                <path d="m748 179 63-20-13 42-35 18Z" fill="#91adca"/>
+                <path d="m811 159 34 26-15 10-32 6Z" fill="#5d87ae"/>
+                <path d="m712 207 36-28 15 40-21 7Z" fill="#7593af"/>
+                <path d="m712 207 30 19-37 22-25-9Z" fill="#b5b9bd"/>
+                <path d="m705 248 37-22 21-7-19 36Z" fill="#efe0cd"/>
+                <path d="m763 219 35-18-7 35-47 19Z" fill="#969da2"/>
+                <path d="m798 201 32-6 24 19-37 4Z" fill="#b1cada"/>
+                <path d="m798 201 19 17-26 18Z" fill="#c6d2dc"/>
+                <path d="m817 218 37-4-15 50-29-11Z" fill="url(#hero-blue-mid)"/>
+                <path d="m791 236 26-18-7 35-40 7Z" fill="url(#hero-paper-amber)"/>
+                <path d="m744 255 47-19-21 24Z" fill="#c3ae94"/>
+                <path d="m770 260 40-7 29 11-15 13Z" fill="#657d95"/>
+                <path d="M764 58 814 29l17 48-30 19m-50-13 50 13 53 12 38 7m-146 15 26-8 39 37-13 42 19 17-7 35m-98-46 36-28 63-20 26-2 55-42m-187 133 37-22 21-7 35-18 32-6 24 19" fill="none" stroke="#fff7ea" stroke-opacity=".72" stroke-width=".65"/>
+            </g>
+            <path d="m815 9 63-10-5 9q-2 4-7 5l-46 7q-5 1-5-4Z" fill="#302c29" stroke="#ead9bc" stroke-width=".7"/>
+            <path d="m838 12 16-2" fill="none" stroke="#817e77" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="860" cy="9" r="1.4" fill="#586571"/>
+            <path d="m763 54 18-35q6-6 19-8l15-2m63-10 24-3q14-2 23 14" fill="none" stroke="#fff8e3" stroke-width="2.4" stroke-linecap="round"/>
+            <g data-hero-fold="phone-mark">
+                <use href="#hero-mark" transform="matrix(1.11 -.04 -.29 1.19 778 83)"/>
+            </g>
+        </g>
+        <g data-hero-fold="ribbon-front">
+            <path d="M592 119q-15 19-3 40c13 17 38 22 65 33l-5-16q-50-15-56-36-3-10 3-20Zm420 62q15 17-16 34c-45 21-72 31-142 44l-57 5-34-12 67-6c59-10 125-27 163-42q23-11 19-23Z" fill="url(#hero-ribbon-front)"/>
+            <path d="M591 123q-13 22 8 37c12 8 32 14 53 22m149 70 28-6c59-10 125-27 163-42q23-11 19-23" fill="none" stroke="#fff9ec" stroke-opacity=".9" stroke-width="1.45"/>
+            <path d="m592 148 17 13-7 7-12-9-5-11Zm24 18 27 10 7 14-35-14Zm260 71 37-7 5 12-39 13-24 4Zm58-13 35-11 7 10-18 8Z" fill="#fff9f0" opacity=".34"/>
+            <path d="M775 252 829 246l26 13m58-29 6 12m50-29 7 10m19-19 2 11m-382-49 1 10m-7-15-7 7" fill="none" stroke="#fff5e5" stroke-opacity=".67" stroke-width=".65"/>
+        </g>
+        <g data-hero-fold="base">
+            <ellipse cx="756" cy="305" rx="225" ry="25" fill="url(#hero-contact)"/>
+            <path d="m497 322 66-30 19-31 49 9 19-17 19 17 82-40 134 43 39-28 23 28 52 14 88 1 43 21-201 13Z" fill="url(#hero-paper-ridge)"/>
+            <path d="m497 322 66-30 19-31-17 51Z" fill="url(#hero-paper-sun)"/>
+            <path d="m497 322 68-10 16 11Z" fill="#b9a894"/>
+            <path d="m565 312 17-51 25 27Z" fill="url(#hero-paper-gold)"/>
+            <path d="m565 312 42-24 44 28-70 7Z" fill="#342b24"/>
+            <path d="m582 261 49 9 20 46-44-28Z" fill="url(#hero-paper-sun)"/>
+            <path d="m607 288 27 20 17 8Z" fill="#e1ae70"/>
+            <path d="m631 270 19-17 19 17 13 37-31 9Z" fill="url(#hero-paper-valley)"/>
+            <path d="m650 253 19 17 13 37Z" fill="#fbf0df"/>
+            <path d="m669 270 82-40 3 96-73-19Z" fill="url(#hero-paper-ridge)"/>
+            <path d="m669 270 82-40-27 58-43 19Z" fill="#c8b49c" opacity=".44"/>
+            <path d="m681 307 43-19 30 38Z" fill="url(#hero-paper-amber)"/>
+            <path d="m751 230 134 43-75 40-56 13Z" fill="url(#hero-paper-sun)"/>
+            <path d="m751 230 3 96 88-66Z" fill="url(#hero-paper-ridge)"/>
+            <path d="m754 326 88-66 43 13-75 40Z" fill="url(#hero-paper-sun)"/>
+            <path d="m754 326 56-13 75-40-42 43Z" fill="url(#hero-paper-valley)"/>
+            <path d="m843 316 42-43 17 34Z" fill="#45352b"/>
+            <path d="m885 273 39-28-22 62Z" fill="url(#hero-paper-amber)"/>
+            <path d="m924 245 23 28-45 34Z" fill="url(#hero-paper-valley)"/>
+            <path d="m902 307 45-34 52 14-65 27Z" fill="url(#hero-paper-ridge)"/>
+            <path d="m934 314 65-27 88 1-65 16Z" fill="url(#hero-paper-sun)"/>
+            <path d="m1022 304 65-16 43 21-114 5Z" fill="url(#hero-paper-amber)"/>
+            <path d="m934 314 82 0 114-5-102 16Z" fill="#a88c71"/>
+            <path d="M582 261 565 312m17-51 25 27 44 28m18-46 82-40 3 96m0 0 88-66 43 13 17 34 22-62m10 69 65-27 88 1" fill="none" stroke="#fff8e8" stroke-opacity=".85" stroke-width="1.1"/>
+            <ellipse cx="751" cy="319" rx="61" ry="18" fill="url(#hero-warm)"/>
+            <ellipse cx="911" cy="300" rx="33" ry="14" fill="url(#hero-warm)"/>
+            <ellipse cx="646" cy="262" rx="32" ry="19" fill="url(#hero-warm)" opacity=".59"/>
+        </g>
+        <g data-hero-fold="crane" stroke-linejoin="round" stroke-width=".55">
+            <path d="m967 90 31-26 46 10 37-16 10 38-27 15-34-12-24-13Z" fill="#654a34" opacity=".11" transform="translate(5 13)"/>
+            <g data-hero-fold="crane-wing">
+                <path d="m1048-6 51 60-19 34Z" fill="url(#hero-paper-amber)" stroke="#f8e9d7"/>
+                <path d="m1048-6 51 60-9 6-29-28Z" fill="url(#hero-paper-valley)" stroke="#e5d8c8"/>
+                <path d="m1061 32 29 28-10 28Z" fill="url(#hero-paper-sun)" stroke="#fffaed"/>
+                <path d="m1080 88 28-45 1 36-15 16Z" fill="url(#hero-paper-sun)" stroke="#fff6e9"/>
+                <path d="m1094 95 14-52 1 36Z" fill="url(#hero-paper-valley)" stroke="#f6e9d7"/>
+            </g>
+            <path d="m954 101 43-41-8 23Z" fill="url(#hero-paper-sun)" stroke="#faf3e8"/>
+            <path d="m954 101 35-18 8-7Z" fill="#b48e64" stroke="#d1b297"/>
+            <path d="m989 83 8-7 29 25Z" fill="url(#hero-paper-ridge)" stroke="#e5cfb8"/>
+            <path d="m1026 88 39 2 15-2 14 7-12 14-20-8Z" fill="url(#hero-paper-gold)" stroke="#f2d2a1"/>
+            <path d="m1026 88 39 2 15-2-16 13Z" fill="url(#hero-paper-sun)" stroke="#fff9e8"/>
+            <path d="m1064 101 16-13 14 7-12 14Z" fill="url(#hero-paper-amber)" stroke="#f4ce8e"/>
+            <path d="m1082 109 12-14 15-16-1 13Z" fill="#dbae79" stroke="#f8d9b0"/>
+            <path d="m1094 95 16-48 18-14 7 5-12 12-14 29Z" fill="url(#hero-paper-sun)" stroke="#fff9ec"/>
+            <path d="m1109 79 14-29 9-7-14 39-10 10Z" fill="url(#hero-paper-valley)" stroke="#e0cbb3"/>
+            <path d="m1128 33 10-4 7 7-10 2-12 12Z" fill="#fffaf0" stroke="#faf2e8"/>
+            <path d="m1138 29 7 7 23 12-31-7-2-3Z" fill="url(#hero-paper-ridge)" stroke="#fff5e4"/>
+            <path d="m1137 41 31 7-23-6Z" fill="#9b816b"/>
+            <circle cx="1136.7" cy="35.6" r="1.15" fill="#5b4b3c"/>
+            <path d="m1049-5 31 94-15 1m15-2 28-45m16 6 11-11 10-2" fill="none" stroke="#fff7e8" stroke-opacity=".85" stroke-width="1"/>
+        </g>
+    </g>
+</svg>

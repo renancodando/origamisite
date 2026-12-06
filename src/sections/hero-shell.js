@@ -2,6 +2,7 @@
 import { brand } from '../config/brand.js';
 import { escapeHtml } from '../components/html.js';
 import { icon } from '../components/icons.js';
+import { renderPaperRelief } from '../components/paper-relief.js';
 
 const benefits = [
     ['bolt', 'Reparo rápido'],
@@ -46,11 +47,13 @@ export function renderHero({ overview = false, artwork = '' } = {}) {
         </div>
     </div>`;
     const contents = `<div class="hero-visual">
+        ${renderPaperRelief(overview ? 'map-paper' : 'main-paper')}
         <div class="hero-art" aria-hidden="true">${scopeArtwork(overview ? artwork : artwork.replace('xMidYMax', 'xMidYMid'), overview ? 'map' : 'main')}</div>
         ${introduction}
         <ul class="hero-benefits" aria-label="Diferenciais apresentados na demonstração">
             ${benefits.map(([symbol, label]) => `<li>${icon(symbol)}<span>${label}</span></li>`).join('')}
         </ul>
+        <small class="hero-demo-label">Diferenciais ilustrativos</small>
     </div>`;
     if (overview) return `<div class="hero hero-compact">${contents}</div>`;
     return `<section id="inicio" class="hero chapter" data-chapter="inicio">

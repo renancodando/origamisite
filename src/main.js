@@ -1,7 +1,10 @@
 // RNCWEB | OrigamiSite
-import '@fontsource-variable/inter/wght.css';
 import './styles/base.css';
+import './styles/chapters.css';
+import './styles/store.css';
+import './styles/overview.css';
 import { mountJourney } from './components/journey.js';
+import { mountSections } from './sections/index.js';
 
 const menu = document.getElementById('site-menu');
 const toggle = document.querySelector('.menu-toggle');
@@ -23,4 +26,6 @@ document.addEventListener('keydown', (event) => {
     }
 });
 
-mountJourney(document.querySelector('.site'));
+const site = document.querySelector('.site');
+mountSections(site);
+mountJourney(site);

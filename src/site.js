@@ -5,16 +5,12 @@ import { assetUrl, escapeHtml } from './components/html.js';
 import { icon, logoMark } from './components/icons.js';
 import { paperLink, renderHero } from './sections/hero-shell.js';
 
-const chapters = [
-    { id: 'inicio', label: 'Início' },
-    { id: 'servicos', label: 'Serviços' },
-    { id: 'processo', label: 'Processo' },
-    { id: 'loja', label: 'Loja' },
-    { id: 'sobre', label: 'Sobre' },
-    { id: 'avaliacoes', label: 'Avaliações' },
-    { id: 'contato', label: 'Contato' },
-    { id: 'transformacao', label: 'Transformação' },
-];
+import { business } from './config/business.js';
+import { getChapters } from './config/features.js';
+import { renderSections } from './sections/index.js';
+import { renderOverview } from './sections/overview.js';
+
+const chapters = getChapters();
 
 function navigation(items) {
     return items.map(({ id, label }) => `<a href="#${id}" data-nav="${id}">${label}</a>`).join('');
@@ -48,25 +44,16 @@ function ruler(items) {
 
 export function renderMetadata() {
     const title = `${brand.name} | Assistência técnica`;
+    const canonical = business.domain
+        ? `<link rel="canonical" href="${escapeHtml(business.domain)}" />`
+        : '';
     return `<title>${escapeHtml(title)}</title>
         <meta name="description" content="${escapeHtml(brand.description)}" />
         <meta property="og:title" content="${escapeHtml(title)}" />
         <meta property="og:description" content="${escapeHtml(brand.description)}" />
         <meta property="og:type" content="website" />
+        ${canonical}
         <link rel="icon" href="${escapeHtml(assetUrl(brand.favicon) || '/favicon.svg')}" />`;
-}
-
-function baseContent() {
-    return `<section id="servicos" class="chapter base-chapter" data-chapter="servicos"><h2>Serviços</h2>
-        <ul><li>Troca de tela</li><li>Troca de bateria</li><li>Reparo de placa</li><li>Conectores</li><li>Outros serviços</li></ul></section>
-        <section id="processo" class="chapter base-chapter" data-chapter="processo"><h2>Nosso Processo</h2>
-        <ol><li>Diagnóstico</li><li>Orçamento</li><li>Reparo</li><li>Testes</li><li>Entrega</li></ol></section>
-        <section id="loja" class="chapter base-chapter" data-chapter="loja"><h2>Loja ${escapeHtml(brand.shortName)}</h2><p>Celulares, acessórios e peças.</p></section>
-        <section id="sobre" class="chapter base-chapter" data-chapter="sobre"><h2>Sobre Nós</h2><p>${escapeHtml(brand.description)}</p></section>
-        <section id="avaliacoes" class="chapter base-chapter" data-chapter="avaliacoes"><h2>Avaliações</h2><p>Seção demonstrativa.</p></section>
-        <section id="contato" class="chapter base-chapter" data-chapter="contato"><h2>Contato</h2>
-        <p>Site demonstrativo. Os dados de atendimento ainda não estão configurados.</p></section>
-        <section id="transformacao" class="chapter base-chapter" data-chapter="transformacao"><h2>Transformação da Página</h2><a href="#inicio">Voltar ao início</a></section>`;
 }
 
 export function renderSite(artwork) {
@@ -77,7 +64,8 @@ export function renderSite(artwork) {
         ${ruler(chapters)}
         <main id="conteudo" tabindex="-1">
             ${renderHero({ artwork })}
-            ${baseContent()}
+            ${renderSections()}
+            ${renderOverview(renderHero({ overview: true, artwork }))}
         </main>
         <footer class="site-footer"><a href="#inicio">Voltar ao início</a><span>${escapeHtml(brand.name)} · Demonstração</span></footer>
     </div>`;

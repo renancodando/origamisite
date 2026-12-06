@@ -1,0 +1,533 @@
+/* RNCWEB | OrigamiSite */
+.overview {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    color: var(--text);
+    background: var(--paper-front);
+    container-type: inline-size;
+}
+.overview-folds {
+    position: relative;
+    isolation: isolate;
+    margin-block-start: -0.455cqw;
+    perspective: 1100px;
+}
+.overview-relief {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.overview-heading {
+    min-width: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.87cqw;
+    text-shadow: 0 1px 0 #fff9;
+}
+.overview-heading h2,
+.overview-heading h3,
+.overview-heading p {
+    margin: 0;
+}
+.overview-heading h3,
+.overview-heading h2 {
+    font-size: 1.43cqw;
+    line-height: 0.96;
+    font-weight: 740;
+    letter-spacing: -0.062em;
+    overflow-wrap: anywhere;
+}
+.overview-heading h3 a {
+    display: inline-block;
+    color: inherit;
+    text-decoration: none;
+}
+.overview-heading h3 a:hover,
+.overview-strip-links a:hover,
+.overview-models a:hover {
+    color: var(--primary-dark);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+.overview-heading p {
+    margin-top: 0.3cqw;
+    font-size: 0.79cqw;
+    line-height: 1.17;
+    letter-spacing: -0.045em;
+    max-width: 20ch;
+    text-wrap: pretty;
+}
+.overview-number {
+    color: var(--text);
+    font-size: 1.8cqw;
+    font-weight: 690;
+    line-height: 0.97;
+    letter-spacing: -0.085em;
+}
+.overview-heading-arrow {
+    position: absolute;
+    right: -0.7cqw;
+    top: 40%;
+    width: 2.3cqw;
+    height: 2.3cqw;
+    stroke-width: 2.5;
+}
+.overview-strip {
+    display: grid;
+    position: relative;
+    grid-template-columns: 24% minmax(0, 1fr);
+    min-width: 0;
+    padding-inline: 10.8% 9.7%;
+    min-height: 6.77cqw;
+}
+.overview-strip .overview-heading {
+    align-self: center;
+    padding-bottom: 0.18cqw;
+    margin-top: -0.34cqw;
+    max-width: 15.3cqw;
+    gap: 1.4cqw;
+}
+.overview-strip .overview-heading > div {
+    padding: 0.85cqw 0 0;
+}
+.overview-strip--processo {
+    min-height: 6.12cqw;
+    padding-inline-end: 13.7%;
+    grid-template-columns: 31.7% minmax(0, 1fr);
+}
+.overview-strip--processo .overview-heading {
+    max-width: 15.8cqw;
+    margin-top: -0.68cqw;
+}
+.overview-strip--processo .overview-heading > div {
+    padding-top: 0.82cqw;
+}
+.overview-strip-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--overview-count), minmax(0, 1fr));
+    align-items: center;
+    min-width: 0;
+    gap: 0.45cqw;
+}
+.overview-strip-links a {
+    color: inherit;
+    text-decoration: none;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.24cqw;
+    min-height: 5.1cqw;
+    margin-block-start: -0.98cqw;
+    min-width: 0;
+    text-align: center;
+    text-shadow: 0 1px 0 #fff9;
+    font-size: 0.98cqw;
+    font-weight: 680;
+    letter-spacing: -0.045em;
+    line-height: 1.06;
+    overflow-wrap: anywhere;
+}
+.overview-strip-links .icon {
+    width: 3.03cqw;
+    height: 3.03cqw;
+    stroke-width: 1.23;
+}
+.overview-strip--processo .overview-strip-links a {
+    min-height: 4.62cqw;
+    font-size: 0.85cqw;
+    margin-block-start: -0.92cqw;
+}
+.overview-strip--processo .overview-strip-links .icon {
+    width: 2.58cqw;
+    height: 2.58cqw;
+}
+.overview-cards {
+    position: relative;
+    display: grid;
+    grid-template-columns: 35.9% 29.1% 17.8% 17.2%;
+    padding-inline: 7.55% 1.3%;
+    min-height: 10.09cqw;
+}
+.overview-card {
+    position: relative;
+    min-width: 0;
+    padding-top: 0.68cqw;
+}
+.overview-card .overview-heading {
+    gap: 1.4cqw;
+}
+.overview-card .overview-heading > div {
+    position: relative;
+    z-index: 1;
+    padding-top: 0.75cqw;
+}
+.overview-card .overview-heading p {
+    max-width: 19ch;
+}
+.overview-card .origami-scene--shop,
+.overview-card .origami-scene--about {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    max-width: none;
+    filter: drop-shadow(4px 7px 4px #73533858);
+}
+.overview-card .origami-scene--shop {
+    width: 17cqw;
+    top: -0.27cqw;
+    left: 40.1%;
+}
+.overview-card .origami-scene--about {
+    width: 15.5cqw;
+    top: 0.17cqw;
+    right: 2.2%;
+}
+.overview-card .paper-button {
+    margin: 0.58cqw 0 0 3.02cqw;
+    min-height: 1.87cqw;
+    padding: 0.44cqw 1.25cqw;
+    font-size: 0.73cqw;
+    letter-spacing: -0.02em;
+}
+.overview-card--about .paper-button,
+.overview-card--contact .paper-button {
+    margin-left: 1.3cqw;
+}
+.overview-card--reviews .overview-heading,
+.overview-card--contact .overview-heading {
+    gap: 0.72cqw;
+}
+.overview-card--reviews .overview-heading > div {
+    padding-top: 0.22cqw;
+}
+.overview-quote {
+    margin-left: 0.68cqw;
+    margin-top: 0.27cqw;
+    font-size: 0.77cqw;
+    line-height: 1.14;
+    letter-spacing: -0.045em;
+    width: min(19ch, calc(100% - 17px));
+}
+.overview-quote blockquote,
+.overview-quote p {
+    margin: 0;
+}
+.overview-quote cite,
+.overview-quote small {
+    display: block;
+    font-style: normal;
+    text-align: center;
+    margin: 0.24cqw 0 0;
+}
+.overview-quote small {
+    font-size: 0.58cqw;
+    color: var(--muted);
+}
+.origami-scene {
+    display: block;
+    height: auto;
+}
+.overview-quote .origami-scene--reviews {
+    width: 6.12cqw;
+    margin: 0 auto 0.32cqw;
+}
+.overview-gallery {
+    position: relative;
+    display: grid;
+    grid-template-columns: 16.3% minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 8.27cqw;
+    padding-inline: 5.75% 6.8%;
+}
+.overview-gallery .overview-heading {
+    align-self: center;
+    gap: 0.58cqw;
+    padding-bottom: 0.42cqw;
+}
+.overview-gallery .overview-heading h2 {
+    font-size: 1.18cqw;
+    padding-top: 0.88cqw;
+}
+.overview-models {
+    list-style: none;
+    padding: 0.4cqw 0 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    min-width: 0;
+}
+.overview-models li {
+    position: relative;
+    min-width: 0;
+}
+.overview-models a {
+    color: inherit;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.09cqw;
+    padding-inline: 0.3cqw;
+    text-align: center;
+    text-decoration: none;
+    font-size: 0.77cqw;
+    letter-spacing: -0.055em;
+    line-height: 1.03;
+}
+.overview-models strong {
+    font-weight: 740;
+}
+.overview-models .origami-scene {
+    width: 92%;
+    height: 5.08cqw;
+    margin-bottom: 0.18cqw;
+    overflow: visible;
+    filter: drop-shadow(1px 4px 2px #74543655);
+}
+.overview-model-arrow {
+    color: var(--primary-dark);
+    position: absolute;
+    top: 2.75cqw;
+    right: -0.86cqw;
+    width: 1.65cqw;
+    height: 1.65cqw;
+    stroke-width: 1.8;
+    pointer-events: none;
+}
+@media (min-width: 1024px) {
+    .overview-strip--processo .overview-strip-links li:nth-child(2) {
+        translate: 1.2cqw;
+    }
+    .overview-strip--processo .overview-strip-links li:nth-child(3) {
+        translate: 1.6cqw;
+    }
+    .overview-strip--processo .overview-strip-links li:nth-child(4) {
+        translate: 0.8cqw;
+    }
+}
+.overview-folds--without-shop .overview-cards {
+    grid-template-columns: 48% repeat(calc(var(--overview-panels) - 1), minmax(0, 1fr));
+    padding-inline: 11% 4%;
+}
+.overview-folds--without-shop .overview-cards::before {
+    position: absolute;
+    content: '';
+    inset: -2% 3% 1%;
+    z-index: -1;
+    background: linear-gradient(142deg, #fff5, transparent 58%), var(--paper-front);
+    clip-path: polygon(0 20%, 13% 2%, 76% 6%, 100% 23%, 95% 84%, 64% 98%, 26% 97%, 5% 80%);
+}
+.overview-folds--without-shop .overview-card .origami-scene--about {
+    right: 15%;
+}
+@media (max-width: 1023px) {
+    .overview-folds {
+        margin-block-start: 0;
+        padding: 4px max(16px, 5vw) 32px;
+    }
+    .overview-relief {
+        display: none;
+    }
+    .overview-strip,
+    .overview-gallery {
+        display: block;
+        padding: 20px 0 26px;
+        border-top: 1px solid var(--paper-crease);
+    }
+    .overview-strip .overview-heading,
+    .overview-strip--processo .overview-heading,
+    .overview-gallery .overview-heading {
+        margin: 0 0 17px;
+        max-width: none;
+    }
+    .overview-heading,
+    .overview-card .overview-heading,
+    .overview-gallery .overview-heading {
+        gap: 10px;
+    }
+    .overview-number {
+        font-size: 1.55rem;
+    }
+    .overview-heading h3,
+    .overview-gallery .overview-heading h2 {
+        font-size: 1.45rem;
+        padding: 0;
+    }
+    .overview-card .overview-heading > div,
+    .overview-strip .overview-heading > div {
+        padding: 3px 0 0;
+    }
+    .overview-heading p {
+        margin-top: 8px;
+        font-size: 0.9rem;
+        max-width: 33ch;
+    }
+    .overview-heading-arrow {
+        position: static;
+        width: 1em;
+        height: 1em;
+        margin-left: 0.35em;
+    }
+    .overview-strip-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .overview-strip-links li {
+        flex: 1 1 92px;
+        max-width: 200px;
+    }
+    .overview-strip-links a,
+    .overview-strip--processo .overview-strip-links a {
+        position: relative;
+        isolation: isolate;
+        margin: 0;
+        min-height: 84px;
+        gap: 4px;
+        font-size: 0.85rem;
+        padding: 10px 6px;
+        background:
+            linear-gradient(150deg, #fff7 10%, transparent 53%, #a6896d33 78%),
+            linear-gradient(20deg, var(--paper-shadow), var(--paper-front) 52%, var(--paper-shadow));
+        clip-path: polygon(13% 6%, 81% 2%, 100% 28%, 90% 93%, 26% 100%, 0 62%);
+    }
+    .overview-strip-links .icon,
+    .overview-strip--processo .overview-strip-links .icon {
+        width: 31px;
+        height: 31px;
+    }
+    .overview-cards,
+    .overview-folds--without-shop .overview-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 0 0 18px;
+    }
+    .overview-folds--without-shop .overview-cards::before {
+        content: none;
+    }
+    .overview-card {
+        padding: clamp(16px, 3cqw, 24px);
+        background:
+            linear-gradient(125deg, transparent 67%, #fff9 67.2%, #fff0 95%),
+            linear-gradient(15deg, transparent 28%, #fff7 28.5%, transparent 59%),
+            linear-gradient(
+                130deg,
+                var(--paper-shadow),
+                var(--paper-front) 46%,
+                var(--paper-shadow)
+            );
+        box-shadow: 0 4px 6px #624d3929;
+    }
+    .overview-card .overview-heading p {
+        max-width: 30ch;
+    }
+    .overview-card .paper-button {
+        margin: 12px 0 0 32px;
+        padding: 10px 14px;
+        min-height: 42px;
+        font-size: 0.76rem;
+    }
+    .overview-card .origami-scene--shop,
+    .overview-card .origami-scene--about {
+        position: relative;
+        z-index: auto;
+        width: min(100%, 240px);
+        top: auto;
+        right: auto;
+        left: auto;
+        margin: 16px auto 0;
+    }
+    .overview-quote {
+        width: min(24ch, 100%);
+        margin: 9px 0 0 32px;
+        font-size: 0.88rem;
+    }
+    .overview-quote cite,
+    .overview-quote small {
+        text-align: start;
+        margin-top: 5px;
+    }
+    .overview-quote small {
+        font-size: 0.72rem;
+    }
+    .overview-quote .origami-scene--reviews {
+        width: 90px;
+        margin: 0 0 6px;
+    }
+    .overview-models {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px 8px;
+        padding: 0;
+    }
+    .overview-models .origami-scene {
+        max-width: 170px;
+        height: auto;
+        margin-bottom: 3px;
+    }
+    .overview-models a {
+        gap: 2px;
+        font-size: 0.85rem;
+    }
+    .overview-model-arrow {
+        display: none;
+    }
+}
+@media (max-width: 545px) {
+    .overview-cards,
+    .overview-folds--without-shop .overview-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .overview-models {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (min-width: 671px) and (max-width: 1023px) {
+    .overview .hero-compact .hero-visual {
+        height: clamp(263px, 33vw, 320px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .overview-folds {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .overview-strip,
+    .overview-cards,
+    .overview-gallery {
+        transform-origin: center top;
+        transform: rotateX(calc((1 - var(--overview-face-open, 1)) * -57deg));
+    }
+    .overview-strip--servicos {
+        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7), 1);
+    }
+    .overview-strip--processo {
+        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7 - 0.2), 1);
+    }
+    .overview-cards {
+        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7 - 0.42), 1);
+    }
+    .overview-gallery {
+        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7 - 0.65), 1);
+    }
+    .overview-models .origami-scene {
+        transform-origin: center 78%;
+        transform: rotateX(calc((1 - var(--overview-face-open, 1)) * -35deg));
+    }
+    .overview-folds:focus-within .overview-strip,
+    .overview-folds:focus-within .overview-cards,
+    .overview-folds:focus-within .overview-gallery,
+    .overview-folds:focus-within .overview-models .origami-scene {
+        transform: none;
+    }
+}

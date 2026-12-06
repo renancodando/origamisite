@@ -1,4 +1,11 @@
 /* RNCWEB | OrigamiSite */
+@font-face {
+    font-family: 'Inter Variable';
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
 :root {
     color-scheme: light;
     background: #f4eee6;
@@ -727,4 +734,44 @@ canvas {
 }
 .chapter [data-fold-panel] {
     perspective: 1150px;
+}
+@media (min-width: 921px) and (prefers-reduced-motion: no-preference) {
+    .commerce-chapter {
+        min-height: min(111svh, 1080px);
+    }
+    .commerce-chapter .chapter-inner {
+        padding-inline-start: max(7%, 74px);
+    }
+}
+.hero-relief {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.hero:not(.hero-compact) .hero-relief {
+    opacity: calc(0.19 + var(--hero-open, 0.31) * 0.53);
+    mask-image: linear-gradient(transparent, black 9% 86%, transparent);
+}
+.hero-demo-label {
+    position: absolute;
+    top: calc(12% + clamp(180px, 17vw, 315px));
+    right: 7.2%;
+    font-size: clamp(9px, 0.68vw, 12px);
+    color: var(--muted);
+    text-align: end;
+}
+.hero-compact .hero-demo-label {
+    position: absolute;
+    top: 78%;
+}
+@media (max-width: 670px) {
+    .hero-demo-label,
+    .hero-compact .hero-demo-label {
+        position: static;
+        margin: 8px 4px 0 auto;
+    }
 }

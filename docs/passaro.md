@@ -85,10 +85,8 @@ ORIGAMI_PASSARO_SEGUNDOS=600 node scripts/passaro-bancada.mjs
 ```
 
 O relatório JSON inclui intervalos de atualização visual, estados, apoios,
-triângulos, chamadas de desenho, contagem de recursos e erros de execução.
-A prova de memória estrutural se refere à capacidade da memória espacial
-e à estabilidade das contagens de DOM e geometria. Um perfil completo do
-heap do navegador exige instrumentação adicional.
+triângulos, chamadas de desenho, contagem de recursos, heap após coleta
+forçada no Chromium e erros de execução.
 
 ## Comparação fora da criatura
 
@@ -98,3 +96,16 @@ com a camada do pássaro ocultada nos dois lados. Foram quatro poses em
 hero aberta e processo. Todos os oito pares foram idênticos pixel a
 pixel. O contrato de jornada também verifica a árvore, o telefone, as
 faces, os alvos interativos e sua reversibilidade por dez ciclos.
+
+## Validação nos navegadores
+
+- Chromium completou os quatro testes específicos do grou, incluindo
+  perda e recuperação do contexto WebGL. Firefox e WebKit passaram nos
+  três cenários de comportamento e movimento reduzido, com a recuperação
+  de contexto reservada ao Chromium.
+- A suíte completa no Chromium terminou com 19 aprovações, duas falhas e
+  uma captura visual opcional pulada. O teste geral de `PageDown` também
+  falha ao rodar isoladamente no build anterior `94f32f7`. A matriz geral
+  atingiu o limite de tempo. A checagem estrutural separada percorreu 16
+  posições em cada um de 16 tamanhos, de 320 × 568 a 3440 × 1440, com
+  excedente horizontal zero e eventos de ponteiro livres na camada do grou.

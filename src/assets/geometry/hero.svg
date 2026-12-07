@@ -406,6 +406,7 @@
             <ellipse cx="911" cy="300" rx="33" ry="14" fill="url(#hero-warm)"/>
             <ellipse cx="646" cy="262" rx="32" ry="19" fill="url(#hero-warm)" opacity=".59"/>
         </g>
+        <!-- RNCWEB · grou que vira o pássaro -->
         <g data-grou stroke-linejoin="round" stroke-width=".55">
             <path data-osso="sombra" d="m967 90 31-26 46 10 37-16 10 38-27 15-34-12-24-13Z" fill="#654a34" opacity=".11" transform="translate(5 13)"/>
             <g>

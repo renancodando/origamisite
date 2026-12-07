@@ -174,3 +174,4 @@ test('o fallback continua navegável quando WebGL2 está indisponível', async (
     await expectPageFits(page);
     expect(errors).toEqual([]);
 });
+// RNCWEB

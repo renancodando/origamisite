@@ -8,6 +8,7 @@ import {
     createSheet,
     fillPoseAngles,
 } from '../../src/engine/sheet.js';
+// RNCWEB · física da folha
 
 const chapters = [
     'entrada',

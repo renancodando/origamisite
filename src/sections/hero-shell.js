@@ -46,7 +46,7 @@ export function paperLink(
     const parte = (nome) => face && `${face}-${nome}`;
     return marcarFace(
         `<a class="paper-button ${secondary ? 'paper-button-light' : ''}" href="${href}">
-        ${iconName ? marcarFace(icon(iconName), parte('icone')) : ''}${marcarFace(`<span>${label}</span>`, parte('rotulo'))}${trailing ? marcarFace(icon(trailing), parte('seta')) : ''}
+        <span class="alvo-de-toque" aria-hidden="true"></span>${iconName ? marcarFace(icon(iconName), parte('icone')) : ''}${marcarFace(`<span>${label}</span>`, parte('rotulo'))}${trailing ? marcarFace(icon(trailing), parte('seta')) : ''}
     </a>`,
         face,
     );

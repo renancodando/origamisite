@@ -48,6 +48,16 @@
     color: inherit;
     text-decoration: none;
 }
+/* o link não é posicionado de propósito: o alvo ocupa o bloco do título, que já leva a seta na borda */
+.overview-heading h3 a::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: max(100%, 44px);
+    transform: translateY(-50%);
+}
 .overview-heading h3 a:hover,
 .overview-strip-links a:hover,
 .overview-models a:hover {
@@ -192,6 +202,7 @@
     right: 2.2%;
 }
 .overview-card .paper-button {
+    z-index: 1;
     margin: 0.58cqw 0 0 3.02cqw;
     min-height: 1.87cqw;
     padding: 0.44cqw 1.25cqw;

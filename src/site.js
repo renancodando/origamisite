@@ -38,7 +38,7 @@ function header(items, brand) {
 }
 
 function ruler(items) {
-    return `<nav class="journey" aria-label="Progresso da transformação" data-face="regua">
+    return `<nav class="journey" aria-label="Progresso da transformação" data-face="regua" style="--etapas: ${items.length}">
         <p class="journey-count" data-face="regua-contador"><span data-journey-current>01</span>/<span>${String(items.length).padStart(2, '0')}</span></p>
         <ol data-face="regua-trilho">${items.map(({ id, label }) => `<li><a href="#${id}" data-nav="${id}" aria-label="${label}"></a></li>`).join('')}</ol>
         <span data-face="regua-dica">Role para<br />explorar</span>${icon('mouse').replace('<svg', '<svg data-face="regua-mouse"')}

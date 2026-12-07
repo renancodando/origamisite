@@ -104,23 +104,28 @@ luz analítica. O modo com GPU usa sombras direcionais em telas compatíveis.
 
 ## Resultados funcionais e laboratoriais
 
-- Passaram 14 testes unitários. Passaram dez testes funcionais em cada
-  navegador headless, Chromium, Firefox e WebKit. A matriz de 14 larguras foi
-  exercitada nesses três navegadores. A captura visual foi executada à parte no
-  Chromium. O modo WebKit exigiu bibliotecas locais de execução nesta máquina.
-- O laboratório foi executado em Linux com dois vCPUs alocados, Chromium e
-  WebGL por SwiftShader. O Lighthouse 13.7 marcou desempenho 64 em desktop
-  e 61 no perfil mobile. LCP de 0,28 s e 1,50 s, respectivamente. O CLS foi
-  zero nos dois modos. O TBT foi 2.044 ms em desktop e 10.618 ms no modo
-  mobile. O carregamento inicial observado transferiu aproximadamente 116 kB,
-  com o motor assíncrono iniciando na rolagem.
-- A varredura de rolagem por seis segundos em cada perfil registrou 2,5 FPS em
-  desktop e 5,0 FPS no perfil mobile emulado com CPU limitada a 4×. Os
-  intervalos p95 foram 1.200 ms e 500 ms, respectivamente. A contagem de
-  elementos permaneceu estável, e o ensaio registrou zero erros da página.
-  As metas de Lighthouse e fluidez ficaram abaixo do aceite neste ambiente.
-- Sem medição em iOS ou Android físicos, GPU dedicada, leitor de tela real ou
-  zoom nativo de 200%. O INP p75 exige dados de campo.
+Medições de 07/12/2026 no build de produção (`npm run build` + preview na porta 4173). Ambiente: Linux em contêiner e Chromium 1243 com WebGL por SwiftShader, sem GPU.
+
+- **Testes.** Passaram 25 testes unitários e 21 testes funcionais no Chromium. O teste visual é ignorado sem `ORIGAMI_CAPTURE_DIR`. Lint e formatação estão limpos.
+- **Lighthouse 13.** Nas duas configurações, acessibilidade e boas práticas marcaram 100 e SEO marcou 91, com a auditoria `crawlable-anchors` reprovada.
+
+    | Perfil  | Desempenho |   LCP |       TBT | CLS |
+    | ------- | ---------: | ----: | --------: | --: |
+    | Mobile  |     98–100 | 1,1 s | 80–140 ms |   0 |
+    | Desktop |        100 | 0,3 s |      0 ms |   0 |
+
+    O TBT mobile era de 250 ms antes da montagem sob demanda das esculturas.
+
+- **Rolagem da página inteira** (`scripts/scroll-trace.mjs`, ida e volta em 8 s, três execuções):
+
+    | Perfil         | FPS médio |     p50 |     p95 | Tarefas longas |
+    | -------------- | --------: | ------: | ------: | -------------: |
+    | Desktop        | 53,3–54,9 | 16,7 ms | 33,3 ms |              2 |
+    | Mobile, CPU 4× | 48,3–51,6 | 16,7 ms | 33,4 ms |            4–5 |
+
+    Nenhum erro de página. O JavaScript da thread principal gasta cerca de 2,5 ms por quadro. O p95 de 33 ms vem da composição e rasterização por software do SwiftShader. Numa GPU real esse custo cai.
+
+- **Sem medição.** Não houve ensaio em iOS ou Android físicos, GPU dedicada, leitor de tela real ou zoom nativo de 200%. O INP p75 exige dados de campo.
 
 Com a prévia de produção rodando, os tempos de quadro podem ser coletados
 com o mesmo script.
@@ -132,8 +137,4 @@ ORIGAMI_TRACE_DURATION_MS=6000 node scripts/scroll-trace.mjs \
 
 ## Publicação
 
-O código e os testes estão na branch `main` de
-`renancodando/origamisite`. O GitHub retornou HTTP 403 à tentativa de ativar
-Pages pela integração. A prévia Cloud respondeu com o build de produção
-durante a sessão. O pacote estático pode ser servido a partir de qualquer
-host compatível com arquivos estáticos.
+O código e os testes estão na branch `main` de `renancodando/origamisite`. A integração da Vercel publica cada commit da `main` e reporta o status no próprio commit.

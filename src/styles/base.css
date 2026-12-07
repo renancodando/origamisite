@@ -419,7 +419,7 @@ canvas {
     position: relative;
     min-width: 0;
 }
-.hero:not(.hero-compact) {
+.hero.chapter {
     min-height: calc(166svh - var(--header-height));
 }
 .hero-pin {
@@ -551,44 +551,6 @@ canvas {
     font-size: 1.34em;
     stroke-width: 1.5px;
 }
-.hero-compact .hero-visual {
-    height: 21.224vw;
-}
-.hero-compact .hero-copy {
-    top: 6.4%;
-}
-.hero-compact .hero-title {
-    font-size: 3.24vw;
-    line-height: 0.86;
-}
-.hero-compact .hero-eyebrow {
-    font-size: 0.8vw;
-    margin-bottom: 0.56vw;
-}
-.hero-compact .hero-description {
-    font-size: 0.93vw;
-    max-width: 29ch;
-    margin: 0.58vw 0 0.82vw;
-}
-.hero-compact .paper-button {
-    font-size: 0.74vw;
-    min-height: 2.4vw;
-}
-.hero-compact .hero-benefits {
-    top: 6%;
-    gap: 0.83vw;
-}
-.hero-compact .hero-benefits li {
-    min-height: 3vw;
-}
-.hero-compact .hero-actions {
-    margin-left: -1.25vw;
-}
-@media (max-width: 920px) {
-    .hero-compact .hero-actions {
-        margin-left: 0;
-    }
-}
 .base-chapter {
     min-height: 58vh;
     padding: clamp(35px, 6vw, 100px) max(8%, 30px);
@@ -667,19 +629,6 @@ canvas {
     .journey {
         display: none;
     }
-    .hero-compact .hero-title {
-        font-size: clamp(33px, 5vw, 48px);
-    }
-    .hero-compact .hero-eyebrow {
-        font-size: 0.65rem;
-    }
-    .hero-compact .hero-description {
-        font-size: 0.82rem;
-    }
-    .hero-compact .paper-button {
-        font-size: 0.72rem;
-        min-height: 38px;
-    }
 }
 @media (max-width: 670px) {
     .hero-pin {
@@ -687,34 +636,29 @@ canvas {
         position: relative;
         top: auto;
     }
-    .hero-pin .hero-visual,
-    .hero-compact .hero-visual {
+    .hero-pin .hero-visual {
         height: auto;
         min-height: 0;
         display: flex;
         flex-direction: column;
         padding: clamp(36px, 7vh, 72px) max(20px, 6vw) 25px;
     }
-    .hero:not(.hero-compact) {
+    .hero.chapter {
         min-height: auto;
     }
-    .hero-copy,
-    .hero-compact .hero-copy {
+    .hero-copy {
         position: static;
         order: -1;
         width: 100%;
     }
-    .hero-eyebrow,
-    .hero-compact .hero-eyebrow {
+    .hero-eyebrow {
         margin-bottom: 12px;
         font-size: 0.64rem;
     }
-    .hero-title,
-    .hero-compact .hero-title {
+    .hero-title {
         font-size: clamp(43px, 10vw, 64px);
     }
-    .hero-description,
-    .hero-compact .hero-description {
+    .hero-description {
         font-size: 0.93rem;
         margin: 13px 0;
     }
@@ -742,8 +686,7 @@ canvas {
         gap: 8px;
         min-width: 0;
     }
-    .hero-benefits li,
-    .hero-compact .hero-benefits li {
+    .hero-benefits li {
         padding-inline: 14%;
         min-height: 47px;
     }
@@ -789,7 +732,7 @@ canvas {
         transition-duration: 0.001ms !important;
         animation-duration: 0.001ms !important;
     }
-    .hero:not(.hero-compact) {
+    .hero.chapter {
         min-height: auto;
     }
     .hero-pin {
@@ -815,7 +758,7 @@ canvas {
     height: 100%;
     pointer-events: none;
 }
-.hero:not(.hero-compact) .hero-relief {
+.hero.chapter .hero-relief {
     opacity: 0.72;
     mask-image: linear-gradient(transparent, black 9% 86%, transparent);
 }
@@ -827,13 +770,8 @@ canvas {
     color: var(--muted);
     text-align: end;
 }
-.hero-compact .hero-demo-label {
-    position: absolute;
-    top: 77%;
-}
 @media (max-width: 670px) {
-    .hero-demo-label,
-    .hero-compact .hero-demo-label {
+    .hero-demo-label {
         position: static;
         margin: 8px 4px 0 auto;
     }

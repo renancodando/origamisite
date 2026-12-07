@@ -90,10 +90,7 @@ export function createPaperEngine(canvas, { theme }) {
         paper.uniforms.uFormacao.value = options.formacao ?? 1;
 
         const ratio = width / height;
-        const page =
-            options.overview ?? (pose.from === 'transformacao' && pose.to === 'transformacao');
-        const spread = page ? 9.05 : 8.2;
-        const cameraHeight = Math.min(spread, 19.5 / ratio);
+        const cameraHeight = Math.min(8.2, 19.5 / ratio);
         const cameraWidth = cameraHeight * ratio;
         camera.left = -cameraWidth / 2;
         camera.right = cameraWidth / 2;
@@ -101,11 +98,11 @@ export function createPaperEngine(canvas, { theme }) {
         camera.bottom = -cameraHeight / 2;
         const progress = Math.min(1, Math.max(0, pose.progress ?? 0));
         const horizontal = width < 680 ? 0 : 0.31;
-        const vertical = page ? 0 : Math.sin(progress * Math.PI) * 0.7;
+        const vertical = Math.sin(progress * Math.PI) * 0.7;
         camera.position.set(horizontal, vertical + 0.22, 19);
         camera.lookAt(0, 0, 0);
         camera.updateProjectionMatrix();
-        paper.uniforms.uRelief.value = page ? 0.9 : 1.04;
+        paper.uniforms.uRelief.value = 1.04;
         renderer.render(scene, camera);
         frames += 1;
     }

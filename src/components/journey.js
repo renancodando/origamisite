@@ -29,12 +29,10 @@ export function mountJourney(root) {
     const links = root.querySelectorAll('[data-nav]');
     const counter = root.querySelector('[data-journey-current]');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const panorama = root.querySelector('#transformacao .hero-compact');
 
     marcarFluxo(root);
     const faces = criarFaces(root, { heroi: hero });
     const escultura = criarEscultura(hero.querySelector('.hero-art svg'));
-    const esculturaFinal = criarEscultura(panorama?.querySelector('.hero-art svg'));
     // ilustrações dos capítulos: a face que carrega a cena dá o q; dentro dela as esculturas dobram sozinhas
     const cenas = new Map();
     // a geometria das esculturas se lê no ócio, sem escrever no DOM: a hero primeiro, depois a cena mais perto da tela
@@ -51,7 +49,6 @@ export function mountJourney(root) {
                         Math.abs((a.centro ?? meio) - meio) - Math.abs((b.centro ?? meio) - meio),
                 )
                 .map((cena) => cena.escultura),
-            esculturaFinal,
         ];
         if (fila.some((alvo) => !alvo.aquecer(prazo))) agendarOcio();
     }
@@ -235,8 +232,6 @@ export function mountJourney(root) {
             }
             cena.pintar({ reduzido, uForma: q, uSaida: 0 });
         }
-        const panoramaFace = faces.cadeia(panorama?.querySelector('.hero-art'))[0];
-        esculturaFinal.pintar({ reduzido, uForma: panoramaFace ? panoramaFace.q : 1, uSaida: 0 });
         passaro.pintar({ ...estado, frame }, agora);
         // com a carta fechada a folha de baixo nem aparece: desenhar o motor ali só gastaria quadro
         if (engine && !reduzido && cobertura >= 1 && y < medida.fimHeroi)
@@ -346,24 +341,6 @@ export function mountJourney(root) {
         }
         requestMeasure();
     });
-    root.querySelector('[data-overview-pose="identity"]')?.addEventListener('click', (event) => {
-        if (
-            event.button !== 0 ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.altKey ||
-            event.shiftKey ||
-            reduced.matches
-        )
-            return;
-        const inicio = stops.find((stop) => stop.id === 'inicio');
-        if (!inicio) return;
-        event.preventDefault();
-        history.pushState(null, '', '#inicio');
-        scrollTo({ top: inicio.y + 1, behavior: 'instant' });
-        root.querySelector('#inicio h1').focus({ preventScroll: true });
-    });
-
     // carrossel, details e filtros mudam só um atributo: sem remedir, a face mostrada ficaria com a caixa antiga
     new MutationObserver((todos) => {
         // a escultura reordena facetas dentro do svg a cada quadro; remedir a página inteira por isso derrubava o fps

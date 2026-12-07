@@ -2,10 +2,10 @@
 import { limitar } from './voo.js';
 
 const TEXTO =
-    'h1, h2, h3, h4, p, label, blockquote, address, .chapter-number, .hero-demo-label, .overview-models span, .overview-models strong, .hero-benefits li';
+    'h1, h2, h3, h4, p, label, blockquote, address, .chapter-number, .hero-demo-label, .hero-benefits li';
 const CONTROLES = 'a, button, input, select, textarea, summary, [role=button]';
 const APOIOS =
-    '.service-sheet, .process-face, .benefit-list > li, .product-card, .origami-scene, .scene-facade, .overview-heading, .overview-cards, .overview-strip';
+    '.service-sheet, .process-face, .benefit-list > li, .product-card, .origami-scene, .scene-facade';
 const ESTRUTURAS =
     '[data-parte="telefone-corpo"], [data-parte^="galho-"], [data-parte="fita"], .scene-sculpture';
 const MARCOS = [

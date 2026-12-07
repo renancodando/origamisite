@@ -1,6 +1,6 @@
 # OrigamiSite
 
-OrigamiSite é uma demonstração RNCWEB de assistência técnica em português. A rolagem nativa articula uma folha persistente em WebGL2. A interface combina relevos desenhados em SVG, controles HTML e uma visão panorâmica acessível em `#transformacao`.
+OrigamiSite é uma demonstração RNCWEB de assistência técnica em português. A rolagem nativa articula uma folha persistente em WebGL2. A interface combina esculturas em SVG dobradas faceta por faceta e controles HTML, do início ao contato.
 
 ## Executar
 

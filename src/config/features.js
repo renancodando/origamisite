@@ -13,7 +13,6 @@ const chapters = [
     { id: 'sobre', label: 'Sobre', subchapters: ['diferenciais'] },
     { id: 'avaliacoes', label: 'Avaliações', subchapters: ['faq'] },
     { id: 'contato', label: 'Contato', subchapters: [] },
-    { id: 'transformacao', label: 'Transformação', subchapters: [] },
 ];
 
 export function getChapters(flags = features) {

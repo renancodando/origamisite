@@ -12,12 +12,12 @@ const benefits = [
     ['headset', 'Atendimento especializado'],
 ];
 
-function headline(brand, faces) {
+function headline(brand) {
     if (brand.slogan !== 'Tecnologia em novas dobras.') return escapeHtml(brand.slogan);
     return ['Tecnologia', 'em novas', 'dobras.']
         .map(
             (text, index) =>
-                `<span class="hero-title-line"${faces ? ` data-face="titulo-${index + 1}"` : ''}>${text}</span>`,
+                `<span class="hero-title-line" data-face="titulo-${index + 1}">${text}</span>`,
         )
         .join('');
 }
@@ -67,10 +67,8 @@ export function paperLink(
     );
 }
 
-export function renderHero({ overview = false, artwork = '', brand = defaultBrand } = {}) {
-    const heading = overview ? 'h3' : 'h1';
-    const faces = !overview;
-    const face = (id) => (faces ? ` data-face="${id}"` : '');
+export function renderHero({ artwork = '', brand = defaultBrand } = {}) {
+    const face = (id) => ` data-face="${id}"`;
     const mark = brandFace(brand, { x: 2, y: 4, width: 65, height: 77 });
     const sculpture = mark
         ? artwork.replace(
@@ -81,28 +79,27 @@ export function renderHero({ overview = false, artwork = '', brand = defaultBran
     const slogan = brand.slogan === 'Tecnologia em novas dobras.';
     const introduction = `<div class="hero-copy">
         <p class="hero-eyebrow"${face('sobretitulo')}>Assistência técnica</p>
-        <${heading} class="hero-title" tabindex="-1" aria-label="${escapeHtml(brand.slogan)}"${slogan ? '' : face('titulo')}>${headline(brand, faces)}</${heading}>
+        <h1 class="hero-title" tabindex="-1" aria-label="${escapeHtml(brand.slogan)}"${slogan ? '' : face('titulo')}>${headline(brand)}</h1>
         <p class="hero-description"${face('descricao')}>${escapeHtml(brand.description)}</p>
         <div class="hero-actions">
-            ${paperLink('Pedir Orçamento', '#contato', { iconName: 'whatsapp', trailing: 'arrow', face: faces && 'cta' })}
-            ${paperLink('Conhecer Serviços', '#servicos', { trailing: 'arrow', secondary: true, face: faces && 'servicos-botao' })}
+            ${paperLink('Pedir Orçamento', '#contato', { iconName: 'whatsapp', trailing: 'arrow', face: 'cta' })}
+            ${paperLink('Conhecer Serviços', '#servicos', { trailing: 'arrow', secondary: true, face: 'servicos-botao' })}
         </div>
     </div>`;
     const contents = `<div class="hero-visual">
-        ${renderPaperRelief(overview ? 'map-paper' : 'main-paper')}
-        <div class="hero-art" aria-hidden="true">${scopeArtwork(overview ? sculpture : sculpture.replace('xMidYMax', 'xMidYMid'), overview ? 'map' : 'main')}</div>
+        ${renderPaperRelief('main-paper')}
+        <div class="hero-art" aria-hidden="true">${scopeArtwork(sculpture.replace('xMidYMax', 'xMidYMid'), 'main')}</div>
         ${introduction}
         <ul class="hero-benefits" aria-label="Diferenciais apresentados na demonstração">
             ${benefits
                 .map(
                     ([symbol, label], index) =>
-                        `<li${face(`beneficio-${index + 1}`)}>${marcarFace(icon(symbol), faces && `beneficio-${index + 1}-icone`)}<span${face(`beneficio-${index + 1}-rotulo`)}>${label}</span></li>`,
+                        `<li${face(`beneficio-${index + 1}`)}>${marcarFace(icon(symbol), `beneficio-${index + 1}-icone`)}<span${face(`beneficio-${index + 1}-rotulo`)}>${label}</span></li>`,
                 )
                 .join('')}
         </ul>
         <small class="hero-demo-label"${face('rotulo-demo')}>Diferenciais ilustrativos</small>
     </div>`;
-    if (overview) return `<div class="hero hero-compact">${contents}</div>`;
     return `<section id="inicio" class="hero chapter" data-chapter="inicio">
         <span class="capa-trilho" aria-hidden="true"></span>
         <div class="hero-pin">

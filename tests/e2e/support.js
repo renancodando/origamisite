@@ -8,7 +8,6 @@ export const chapterIds = [
     'sobre',
     'avaliacoes',
     'contato',
-    'transformacao',
 ];
 
 export async function openSite(page, hash = '') {

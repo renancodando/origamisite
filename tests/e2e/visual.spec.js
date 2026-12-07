@@ -6,7 +6,7 @@ import { chapterIds, chapterStops, openSite, readPose, scrollTo } from './suppor
 const fractions = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
 const captureDirectory = process.env.ORIGAMI_CAPTURE_DIR;
 
-test('captura o panorama e as dobras nos dois sentidos', async ({ page, browserName }) => {
+test('captura as dobras nos dois sentidos', async ({ page, browserName }) => {
     test.skip(!captureDirectory, 'Defina ORIGAMI_CAPTURE_DIR para gerar evidências visuais.');
     test.setTimeout(480000);
     const output = resolve(captureDirectory);
@@ -92,7 +92,7 @@ test('captura o panorama e as dobras nos dois sentidos', async ({ page, browserN
     }));
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await openSite(page, '#transformacao');
+    await openSite(page, '#contato');
     await capture('mobile-390x844.png', await page.evaluate(() => scrollY));
 
     await writeFile(

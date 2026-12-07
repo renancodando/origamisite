@@ -2,7 +2,6 @@
 import './styles/base.css';
 import './styles/chapters.css';
 import './styles/store.css';
-import './styles/overview.css';
 import './styles/dobras.css';
 import { mountJourney } from './components/journey.js';
 import { mountSections } from './sections/index.js';

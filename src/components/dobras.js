@@ -79,15 +79,6 @@ export const FACES_EM_FLUXO = [
     ['controles', '.review-controls', 'baixo'],
     ['pergunta', '.faq-list > *', 'baixo'],
     ['campo', '.contact-form > *', 'baixo'],
-    ['panorama-titulo', '.overview-heading', 'baixo', { pele: true }],
-    ['faixa', '.overview-strip-links > li', 'alternar'],
-    ['cartao', '.overview-card', 'alternar'],
-    ['galeria', '.overview-gallery', 'baixo'],
-    ['modelos', '.overview-models', 'baixo'],
-    ['panorama-copia', '.hero-compact .hero-copy > *', 'baixo', { pele: true }],
-    ['panorama-beneficio', '.hero-compact .hero-benefits > li', 'direita'],
-    ['panorama-arte', '.hero-compact .hero-art', 'baixo', { sensor: true }],
-    ['panorama-rotulo', '.hero-compact .hero-demo-label', 'cima', { pele: true }],
     ['rodape', '.site-footer > *', 'baixo', { pele: true }],
 ];
 

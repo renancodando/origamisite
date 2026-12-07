@@ -149,7 +149,6 @@ const POSES = {
     sobre: { spine: 0.2, wing: 0.54, side: 0.45, outer: 0.4, offset: 5.9 },
     avaliacoes: { spine: 0.19, wing: 0.27, side: 0.44, outer: 0.55, offset: 7.6 },
     contato: { spine: 0.19, wing: 0.64, side: 0.34, outer: 0.53, offset: 8.7 },
-    transformacao: { spine: 0.15, wing: 0.48, side: 0.43, outer: 0.57, offset: 9.5 },
 };
 const IN_BETWEEN = { spine: 0.13, wing: 0.68, side: 0.58, outer: 0.61, offset: 10.1 };
 const POSE_WEIGHT = {

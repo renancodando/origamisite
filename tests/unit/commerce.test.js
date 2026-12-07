@@ -98,7 +98,7 @@ test('aceita catálogos vazios e pagina 120 produtos na primeira resposta estát
 test('registro recalcula as seções e remove a vitrine quando desativada', () => {
     const flags = { ...features, loja: false, faq: false, diagnostico: false };
     const chapters = getChapters(flags);
-    assert.equal(chapters.length, 7);
+    assert.equal(chapters.length, 6);
     assert.equal(chapters[3].id, 'sobre');
     assert.deepEqual(chapters.find(({ id }) => id === 'servicos').subchapters, []);
     const html = renderSections(repository, flags);

@@ -47,8 +47,8 @@ O comparador usa Python 3 com Pillow e NumPy. A captura foi projetada para DPR
 1 e gera arquivos PNG de 1536 × 864, incluindo as poses de 0, 10, 25, 50, 75,
 90 e 100% nos dois sentidos. O manifesto registra scroll e pose por arquivo
 e inclui dados laboratoriais da Performance API. Com
-`ORIGAMI_CAPTURE_TRANSITIONS=0`, o teste captura somente o panorama desktop e
-a primeira viewport da visão final mobile.
+`ORIGAMI_CAPTURE_TRANSITIONS=0`, o teste captura somente o fim da página no
+desktop e a primeira viewport de `#contato` no mobile.
 
 Compare `overlay-50.png`, `diff-rgb.png` e os recortes a 100% e 200%. O arquivo
 `metricas.json` registra SSIM de luminância com janela gaussiana e ΔE00 em
@@ -59,27 +59,10 @@ acompanhar as métricas.
 
 ## Comparação de 1536 × 864
 
-O panorama foi capturado com DPR 1, fontes locais carregadas e a âncora
-`#transformacao` em pose estável. A comparação integral chegou a **SSIM
-0,43817**, erro absoluto médio de **38,013/255** e mediana global de
-**ΔE00 8,524**. A meta de SSIM do PDF é 0,92. A mediana global de ΔE00 mede o
-quadro inteiro. A meta do PDF se refere a regiões planas.
-
-A composição reproduz as posições relativas do título, telefone, árvore,
-pássaro, benefícios e faixas. O material tem menos granulação e oclusão que a
-referência. Os vincos de fundo, o volume da fita e a planta da fachada têm
-silhuetas e sombras diferentes. Foram ajustados a posição do menu, o tamanho
-do título, o espaçamento dos benefícios, a iluminação do fundo e as
-proporções dos painéis. O pacote de evidências contém a captura de desktop,
-a primeira viewport mobile, a sobreposição a 50%, o diff RGB e recortes a
-100% e 200%.
-
-A captura preliminar de movimentos contém 112 quadros em sete posições de
-cada uma das oito transições, nas duas direções, no build `ce631d3`. Alguns
-quadros seguidos do hero exibem retenção de pixels no compositor SwiftShader
-durante a captura. Uma captura estacionária do mesmo estado foi usada para
-conferir a silhueta. O panorama foi recapturado depois do ajuste de duração do
-hero e de rotação da marca.
+A comparação com a referência do PDF foi feita sobre o panorama final
+(`#transformacao`), capítulo removido a pedido. O histórico registrou SSIM
+0,43817, com meta de 0,92. A captura de movimentos preliminar está no build
+`ce631d3`.
 
 O solver mede a continuidade da folha de WebGL nos vínculos físicos. As
 esculturas e os controles são outras superfícies, com dobras sincronizadas

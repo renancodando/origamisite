@@ -29,16 +29,7 @@ test('entrega conteúdo e navegação no HTML inicial', () => {
     const html = renderSite('');
     assert.match(renderMetadata(), /<title>RNCWEB/);
     assert.equal([...html.matchAll(/<h1\b/g)].length, 1);
-    for (const id of [
-        'inicio',
-        'servicos',
-        'processo',
-        'loja',
-        'sobre',
-        'avaliacoes',
-        'contato',
-        'transformacao',
-    ]) {
+    for (const id of ['inicio', 'servicos', 'processo', 'loja', 'sobre', 'avaliacoes', 'contato']) {
         assert.ok(html.includes(`id="${id}"`), id);
         assert.ok(html.includes(`href="#${id}"`), id);
     }
@@ -65,6 +56,6 @@ test('reaplica tema, logotipo e capítulos ao gerar o site para outra marca', ()
     assert.match(html, /--paper-back:#4a386d/);
     assert.match(html, /Assistência Aurora/);
     assert.match(renderMetadata(repository), /Assistência Técnica Aurora/);
-    assert.equal([...html.matchAll(/<image href="\/assets\/logo-autorizado\.svg"/g)].length, 5);
+    assert.equal([...html.matchAll(/<image href="\/assets\/logo-autorizado\.svg"/g)].length, 2);
     assert.doesNotMatch(html, /\bid="loja"|href="#loja"/);
 });

@@ -90,7 +90,7 @@ html.medindo .folha {
             var(--paper-front);
     }
     /* o trecho da capa vem antes da formação: a carta abre e só então a folha se aproxima */
-    html.dobras .hero:not(.hero-compact) {
+    html.dobras .hero.chapter {
         --capa: clamp(300px, 50svh, 520px);
         min-height: calc(280svh + var(--capa) - var(--header-height));
     }

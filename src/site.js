@@ -8,7 +8,6 @@ import { paperLink, renderHero } from './sections/hero-shell.js';
 
 import { features, getChapters } from './config/features.js';
 import { renderSections } from './sections/index.js';
-import { renderOverview } from './sections/overview.js';
 
 function navigation(items, faces = false) {
     return items
@@ -69,12 +68,11 @@ export function renderSite(
     const brand = repository.getBrand();
     return `<div class="site" style='${escapeHtml(themeStyle(tokens))}'>
         <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
-        ${header(chapters.slice(0, -1), brand)}
+        ${header(chapters, brand)}
         ${ruler(chapters)}
         <main id="conteudo" tabindex="-1">
             ${renderHero({ artwork, brand })}
             ${renderSections(repository, flags)}
-            ${renderOverview(renderHero({ overview: true, artwork, brand }), { repository, flags })}
         </main>
         <footer class="site-footer"><a href="#inicio">Voltar ao início</a><span>${escapeHtml(brand.name)} · Demonstração</span></footer>
     </div>`;

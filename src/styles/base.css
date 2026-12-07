@@ -256,13 +256,22 @@ canvas {
 }
 .paper-button::before,
 .paper-button::after {
-    content: '';
+    content: none;
+}
+/* a superfície são duas folhas presas na vinca do meio: a da direita chega dobrada sobre a outra */
+.painel {
     position: absolute;
     inset: 0;
     z-index: -1;
-    clip-path: polygon(8% 1%, 92% 0, 100% 43%, 92% 100%, 7% 99%, 0 54%);
+    pointer-events: none;
 }
-.paper-button::before {
+.painel::before,
+.painel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+.painel::before {
     background: linear-gradient(
         159deg,
         color-mix(in srgb, var(--primary) 65%, white),
@@ -270,22 +279,34 @@ canvas {
         var(--primary-dark) 82%
     );
 }
-.paper-button::after {
+.painel::after {
     background:
         linear-gradient(145deg, #fff5 0 16%, transparent 16% 79%, #0004 79%),
         linear-gradient(20deg, transparent 66%, #ffffff32 67% 100%);
-    clip-path: polygon(
-        8% 1%,
-        24% 0,
-        11% 43%,
-        15% 91%,
-        84% 85%,
-        92% 0,
-        100% 43%,
-        92% 100%,
-        7% 99%,
-        0 54%
-    );
+}
+/* a base esquerda passa meio por cento da vinca: sem isso a costura serrilhada aparecia aberta */
+.painel-esquerdo::before {
+    clip-path: polygon(8% 1%, 50.6% 0.49%, 50.6% 99.52%, 7% 99%, 0 54%);
+}
+.painel-esquerdo::after {
+    clip-path: polygon(8% 1%, 24% 0, 11% 43%, 15% 91%, 50% 87.96%, 50% 99.51%, 7% 99%, 0 54%);
+}
+.painel-direito {
+    transform-origin: 50% 50%;
+    transform: perspective(560px) rotateY(var(--giro, 0deg));
+}
+.painel-direito::before {
+    clip-path: polygon(50% 0.5%, 92% 0, 100% 43%, 92% 100%, 50% 99.51%);
+}
+.painel-direito::after {
+    clip-path: polygon(50% 87.96%, 84% 85%, 92% 0, 100% 43%, 92% 100%, 50% 99.51%);
+}
+/* virada, a folha mostra o verso: papel liso, sem a tinta da frente */
+.painel-direito[data-verso]::before {
+    background: linear-gradient(200deg, #fffdf8, var(--paper-front) 60%, #e6dccf);
+}
+.painel-direito[data-verso]::after {
+    display: none;
 }
 .paper-button:hover {
     filter: brightness(1.09) drop-shadow(0 4px 3px #35251870);
@@ -293,11 +314,14 @@ canvas {
 .paper-button-light {
     color: var(--text);
 }
-.paper-button-light::before {
+.paper-button-light .painel::before {
     background: linear-gradient(156deg, white, var(--paper-front) 55%, #d8c6b0);
 }
-.paper-button-light::after {
+.paper-button-light .painel::after {
     opacity: 0.55;
+}
+.paper-button-light .painel-direito[data-verso]::before {
+    background: linear-gradient(200deg, #fffdf8, #efe7dc 60%, #dcd0c1);
 }
 .paper-stage {
     position: sticky;

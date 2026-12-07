@@ -130,6 +130,24 @@ function luzDaFace(dobra, graus) {
     return (AMBIENTE + (1 - AMBIENTE) * lambert) / REPOUSO;
 }
 
+// a folha da direita do botão abre depois que ele levantou: passa pelo perfil e assenta com a tinta para cima
+function dobrarSuperficie(painel, q) {
+    const giro = -180 * (1 - suave(faixa(q, 0.4, 1)));
+    if (giro === 0) {
+        painel.style.removeProperty('--giro');
+        painel.style.filter = '';
+        painel.removeAttribute('data-verso');
+        return;
+    }
+    const r = (giro * Math.PI) / 180;
+    const verso = giro < -90;
+    const lado = verso ? -1 : 1;
+    const lambert = Math.max(0, lado * (Math.sin(r) * LUZ[0] + Math.cos(r) * LUZ[2]));
+    painel.style.setProperty('--giro', `${giro.toFixed(2)}deg`);
+    painel.style.filter = `brightness(${((AMBIENTE + (1 - AMBIENTE) * lambert) / REPOUSO).toFixed(3)})`;
+    painel.toggleAttribute('data-verso', verso);
+}
+
 function pivo(face, dobra) {
     const [w, h] = face.tamanho;
     const [ox, oy] = face.origem;
@@ -220,6 +238,7 @@ export function criarFaces(raiz, { heroi }) {
             aberta: null,
             forcada: false,
             controle: elemento.matches(CONTROLE),
+            painel: elemento.querySelector(':scope > .painel-direito'),
         };
         const acima = elemento.parentElement?.closest('[data-face]');
         if (acima) {
@@ -289,6 +308,7 @@ export function criarFaces(raiz, { heroi }) {
         if (q === face.q && dobra === face.dobraAtual) return;
         face.q = q;
         face.dobraAtual = dobra;
+        if (face.painel) dobrarSuperficie(face.painel, q);
         if (face.sensor) return;
         const estilo = face.el.style;
         if (q >= 1) {

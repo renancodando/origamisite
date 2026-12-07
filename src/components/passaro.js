@@ -217,6 +217,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     let ultimaForma = '';
     let origem = [0, 0];
     let voo = null;
+    let memoriaDaVisita = null;
     let contexto = null;
     let ultimoQuadro = 0;
     let ultimaPintura = 0;
@@ -226,6 +227,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     let apontou = false;
     let aoChao = null;
     let seloVoo = null;
+    let yDaUltimaLeitura = -Infinity;
     let estadoAtivo = false;
     let retornar = 0;
     let encerrado = false;
@@ -273,7 +275,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         svg.dataset.renderizador = 'svg';
     }
 
-    function desenhar3D(corpo, largura, agora) {
+    function desenhar3D(corpo, largura, agora, mistura = (agora - primeiroQuadroGPU) / 200) {
         if (!renderer) return 0;
         try {
             if (!renderer.pintar(corpo, largura)) {
@@ -286,9 +288,12 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
             esconder3D();
             return 0;
         }
-        if (!primeiroQuadroGPU) primeiroQuadroGPU = agora;
+        if (!primeiroQuadroGPU) {
+            primeiroQuadroGPU = agora;
+            mistura = 0.03;
+        }
         canvas.hidden = false;
-        const mix = limitar((agora - primeiroQuadroGPU) / 200, 0.03, 1);
+        const mix = limitar(mistura, 0.03, 1);
         canvas.style.opacity = mix.toFixed(3);
         svg.style.opacity = (1 - mix).toFixed(3);
         svg.dataset.renderizador = 'webgl';
@@ -321,8 +326,13 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     addEventListener('pointerout', sair, { passive: true });
 
     function medir(dados) {
+        const { largura, altura, topo } = ambiente;
         viewport = dados.viewport;
         sensor.medir(dados);
+        if (voo && (largura !== ambiente.largura || altura !== ambiente.altura)) {
+            voo.redimensionar({ largura, altura, topo }, ambiente);
+            yDaUltimaLeitura = -Infinity;
+        }
         medirAmbiente = true;
         ultimaForma = '';
     }
@@ -378,6 +388,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         removeEventListener('pointermove', apontar);
         removeEventListener('pointerout', sair);
         removeEventListener('pagehide', sairDaPagina);
+        document.removeEventListener('visibilitychange', alternarVisibilidade);
         if (renderer) renderer.dispose();
         camada.remove();
     }
@@ -387,15 +398,23 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         else ultimoQuadro = 0;
     }
 
+    function alternarVisibilidade() {
+        ultimoQuadro = 0;
+        if (document.hidden) apontou = false;
+    }
+
     addEventListener('pagehide', sairDaPagina);
+    document.addEventListener('visibilitychange', alternarVisibilidade);
 
     function atualizarAmbiente(agora, selo) {
         if (selo && contexto.uSaida < 0.21) ambiente.origem = selo;
         else ambiente.origem = null;
-        if (agora - ultimaLeitura < (medirAmbiente ? 110 : 900)) return;
+        const salto = Math.abs(contexto.y - yDaUltimaLeitura) > viewport.altura * 0.22;
+        if (!salto && agora - ultimaLeitura < (medirAmbiente ? 110 : 900)) return;
         sensor.quadro();
         medirAmbiente = false;
         ultimaLeitura = agora;
+        yDaUltimaLeitura = contexto.y;
     }
 
     function avancar(agora, forcar = false) {
@@ -422,7 +441,9 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
                 return;
             }
             if (visivel) ambiente.origem = selo;
-            voo = criarVoo({ origem: ponto, semente: opcoes.semente });
+            if (memoriaDaVisita) memoriaDaVisita.retomar(ponto);
+            else memoriaDaVisita = criarVoo({ origem: ponto, semente: opcoes.semente });
+            voo = memoriaDaVisita;
             larguraVoo = visivel ? selo.largura : ambiente.tamanho;
             carregar3D();
         }
@@ -445,7 +466,8 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
             larguraVoo += (folha - larguraVoo) * 0.12;
             const largura = larguraVoo * (1 + corpo.z * 0.14);
             const chao = corpo.pouso ?? { x: corpo.x, y: corpo.y + largura * 0.64 };
-            camada.style.clipPath = 'url(#passaro-espaco-livre)';
+            const risco = ambiente.oclusao(corpo.x, corpo.y, largura * 0.65);
+            camada.style.clipPath = risco ? 'url(#passaro-espaco-livre)' : '';
             svg.dataset.autonomo = String(!voltando);
             const ancoraId = corpo.pouso?.id ?? contexto.frame.from;
             const estado = {
@@ -463,8 +485,12 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
                 etapa: corpo.estado,
                 ancora: ancoraId === 'inicio-grou' ? 'inicio' : ancoraId,
             };
-            if (voltando) esconder3D();
-            const mix = voltando ? 0 : desenhar3D(corpo, largura, agora);
+            if (voltando && (agora - retornar > 190 || estado.nascer < 0.85)) esconder3D();
+            const mix = voltando
+                ? primeiroQuadroGPU
+                    ? desenhar3D(corpo, largura, agora, 1 - (agora - retornar) / 190)
+                    : 0
+                : desenhar3D(corpo, largura, agora);
             if (mix < 1) desenhar(estado);
             else atualizarAtributos(estado);
         }

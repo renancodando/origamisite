@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarVoo } from '../../src/components/passaro/voo.js';
+import { criarGrade, espacoVisivel } from '../../src/components/passaro/ambiente.js';
 
 const pousos = [
     { id: 'origem', x: 300, y: 250, apoio: true },
@@ -76,4 +77,51 @@ test('sementes controlam a reprodução enquanto outras sessões mudam a trajet�
     const a = simular(17, 45).retratos;
     assert.deepEqual(a, simular(17, 45).retratos);
     assert.notDeepEqual(a, simular(1603, 45).retratos);
+});
+
+test('a rota desvia de caixas e permanece navegável quando o obstáculo muda', () => {
+    const grade = criarGrade();
+    const origem = { x: 85, y: 230 };
+    const chegada = { x: 570, y: 230 };
+    const parede = { l: 245, r: 405, t: 115, b: 370 };
+    grade.reconstruir({ largura: 640, altura: 620, topo: 50, raio: 20 }, [parede]);
+    const trajeto = grade.rota(origem, chegada);
+    assert.ok(trajeto.length > 1);
+    let ponto = origem;
+    for (const seguinte of trajeto) {
+        for (let t = 0.05; t <= 1; t += 0.05) {
+            const x = ponto.x + (seguinte.x - ponto.x) * t;
+            const y = ponto.y + (seguinte.y - ponto.y) * t;
+            assert.ok(x <= parede.l || x >= parede.r || y <= parede.t || y >= parede.b);
+        }
+        ponto = seguinte;
+    }
+    assert.deepEqual(trajeto.at(-1), chegada);
+    grade.reconstruir({ largura: 640, altura: 620, topo: 50, raio: 20 }, []);
+    assert.deepEqual(grade.rota(origem, chegada), [chegada]);
+});
+
+test('o recorte protege a união das caixas e preserva as laterais livres', () => {
+    const visivel = espacoVisivel(
+        [
+            { l: 16, r: 48, t: 20, b: 40 },
+            { l: 30, r: 70, t: 20, b: 40 },
+        ],
+        90,
+        60,
+        5,
+    );
+    assert.match(visivel, /M0,20H16V40H0Z/);
+    assert.match(visivel, /M70,20H90V40H70Z/);
+    assert.doesNotMatch(visivel, /M(?:30|48),20H/);
+});
+
+test('voltar à folha conserva a memória da visita ao reabrir', () => {
+    const { voo } = simular(189, 42);
+    const vistos = [...voo.memoria.regioes];
+    const pousos = [...voo.memoria.pousos];
+    voo.retomar(ambiente.pousos[0]);
+    assert.equal(voo.corpo.estado, 'repouso');
+    assert.deepEqual([...voo.memoria.regioes], vistos);
+    assert.deepEqual(voo.memoria.pousos, pousos);
 });

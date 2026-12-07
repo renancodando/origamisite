@@ -87,7 +87,9 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
     let alvoCabeca = 0;
     let noArDesde = 0;
     let frequencia = 2.4;
-    let ar = aleatorio() * 20;
+    let frequenciaAlvo = frequencia;
+    let renovarMapa = 23;
+    const ar = aleatorio() * 20;
 
     function trocar(estado) {
         if (corpo.estado === estado) return;
@@ -106,51 +108,63 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         );
     }
 
-    function escolherDestino(ambiente, pousar = false) {
+    function escolherDestino(ambiente, pousar = false, estimulo = null) {
         const opcoes = pousar ? ambiente.pousos : ambiente.alvos;
         const setorAtual = setor(corpo, ambiente);
         const limite = Math.min(ambiente.largura, ambiente.altura);
-        let melhor = null;
-        let melhorRota = null;
-        let nota = -Infinity;
+        const candidatas = [];
         for (const opcao of opcoes) {
             const d = distancia(corpo, opcao);
-            if (d < limite * 0.15 || opcao.id === corpo.pouso?.id) continue;
+            if (d < limite * 0.13 || opcao.id === corpo.pouso?.id) continue;
             const s = setor(opcao, ambiente);
+            const direcao = Math.round(
+                (Math.atan2(opcao.y - corpo.y, opcao.x - corpo.x) * 4) / Math.PI,
+            );
             const recente = memoria.caminhos.reduce(
                 (soma, item) => soma + Number(item.de === setorAtual && item.para === s),
+                0,
+            );
+            const rumoRecente = memoria.rumos.reduce(
+                (soma, rumo) => soma + Number(rumo === direcao),
                 0,
             );
             const repeticao =
                 memoria.pousos.includes(opcao.id) * 0.8 +
                 memoria.abandonos.includes(opcao.id) * 0.85 +
-                recente * 0.2;
+                recente * 0.2 +
+                rumoRecente * 0.065;
             const novidade = 1 / (1 + memoria.regioes[s] * 0.42);
             const custo = d / limite;
+            const distanciaAoCursor = estimulo ? distancia(opcao, estimulo) / limite : 0;
+            const reacao = estimulo
+                ? (interno.confianca > 0.65
+                      ? 1 - Math.abs(distanciaAoCursor - 0.26)
+                      : distanciaAoCursor) * 0.54
+                : 0;
             const valor =
                 novidade * (0.9 + interno.explorar) +
                 (opcao.interesse ?? 0) * 0.4 -
                 repeticao -
                 custo * (pousar ? 0.55 : 0.22) +
-                aleatorio() * 0.63;
-            if (valor <= nota) continue;
+                aleatorio() * 0.63 +
+                reacao;
+            if (candidatas.length === 12 && valor <= candidatas.at(-1).valor) continue;
+            const i = candidatas.findIndex((c) => c.valor < valor);
+            candidatas.splice(i < 0 ? candidatas.length : i, 0, { opcao, valor, s, direcao });
+            if (candidatas.length > 12) candidatas.pop();
+        }
+        for (const { opcao, s, direcao } of candidatas) {
             const plano = ambiente.rota(corpo, opcao);
             if (!plano?.length) continue;
-            nota = valor;
-            melhor = opcao;
-            melhorRota = plano;
+            lembrar(memoria.rumos, direcao, 12);
+            lembrar(memoria.caminhos, { de: setorAtual, para: s }, 20);
+            destino = opcao;
+            percurso = plano;
+            indice = 0;
+            revisao = ambiente.revisao;
+            return true;
         }
-        if (!melhor) return false;
-        const direcao = Math.round(
-            (Math.atan2(melhor.y - corpo.y, melhor.x - corpo.x) * 4) / Math.PI,
-        );
-        lembrar(memoria.rumos, direcao, 12);
-        lembrar(memoria.caminhos, { de: setorAtual, para: setor(melhor, ambiente) }, 20);
-        destino = melhor;
-        percurso = melhorRota;
-        indice = 0;
-        revisao = ambiente.revisao;
-        return true;
+        return false;
     }
 
     function utilidade(ambiente, cursor) {
@@ -213,8 +227,10 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
                 ],
             ]);
             if (corpo.acao === 'pousar' && escolherDestino(ambiente, true)) trocar('aproximando');
-            else if (corpo.acao === 'planar') trocar('planando');
-            else if (corpo.estado === 'planando') trocar('voando');
+            else if (ts - desde > 0.85) {
+                if (corpo.acao === 'planar') trocar('planando');
+                else if (corpo.estado === 'planando') trocar('voando');
+            }
             if (corpo.acao === 'mudar direção' && ts > proximaVirada) {
                 if (destino) lembrar(memoria.abandonos, destino.id, 12);
                 escolherDestino(ambiente);
@@ -229,20 +245,29 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
                 0.48,
             );
             interno.confianca = limitar(interno.confianca + (noChao ? 0.024 : -0.018));
+            if (!noChao && aleatorio() < 0.52) escolherDestino(ambiente, false, cursor);
         } else {
             alvoCabeca = (aleatorio() - 0.5) * (0.22 + interno.atencao * 0.54);
         }
-        frequencia = 1.65 + aleatorio() * 0.95 + interno.energia * 1.1;
+        frequenciaAlvo = 1.65 + aleatorio() * 0.95 + interno.energia * 1.1;
         proxima = ts + 0.45 + aleatorio() * 0.65;
     }
 
     function navegar(ambiente, dt, voltar) {
         const pertoDePousar = corpo.estado === 'aproximando' || corpo.estado === 'recolhendo';
         if (voltar) {
+            if (
+                corpo.estado !== 'recolhendo' ||
+                !destino ||
+                distancia(destino, voltar) > ambiente.raio * 0.5 ||
+                revisao !== ambiente.revisao
+            ) {
+                percurso = ambiente.rota(corpo, voltar) ?? [voltar];
+                indice = 0;
+                revisao = ambiente.revisao;
+            }
             trocar('recolhendo');
             destino = voltar;
-            percurso = ambiente.rota(corpo, voltar) ?? [voltar];
-            indice = 0;
         } else if (destino?.apoio && pertoDePousar) {
             const movido = ambiente.apoio(destino.id);
             if (movido) destino = movido;
@@ -293,8 +318,10 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             Math.sin(corpo.tempo * 1.75 + ar) + Math.sin(corpo.tempo * 0.61 + ar * 1.7) * 0.5;
         const passeio = chegada ? 0 : desvio * velocidade * 0.11;
         ambiente.evitar(corpo.x, corpo.y, corpo.vx, corpo.vy, forca, voltar);
-        if (forca.id && !memoria.obstaculos.includes(forca.id))
+        if (forca.id && !memoria.obstaculos.includes(forca.id)) {
             lembrar(memoria.obstaculos, forca.id, 16);
+            interno.confianca = limitar(interno.confianca - 0.015);
+        }
         const ativo = corpo.estado !== 'planando';
         const padrao = corpo.acao === 'subir' ? -16 : corpo.acao === 'descer' ? 15 : 0;
         const ax = (dx * inv * desejada - dy * inv * passeio - corpo.vx) * 3.8 + forca.x;
@@ -325,8 +352,11 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         corpo.vz = (corpo.vz + (z - corpo.z) * dt * 9) * Math.exp(-dt * 3.6);
         corpo.z = limitar(corpo.z + corpo.vz * dt, 0, 1);
         const velocidadeAtual = Math.hypot(corpo.vx, corpo.vy);
-        if (velocidadeAtual > 12) {
-            const frente = Math.atan2(corpo.vy * 0.38, corpo.vx);
+        if (velocidadeAtual > 12 || chegada) {
+            let frente = velocidadeAtual < 6 ? corpo.rumo : Math.atan2(corpo.vy * 0.38, corpo.vx);
+            if (chegada && Number.isFinite(destino?.rumo))
+                frente +=
+                    angulo(destino.rumo - frente) * (1 - suave(restante / (ambiente.raio * 2.7)));
             const curva = angulo(frente - corpo.rumo);
             corpo.rumo = angulo(corpo.rumo + limitar(curva * 4, -3.5, 3.5) * dt);
             corpo.inclinacao = mistura(
@@ -340,7 +370,7 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         if (
             chegada &&
             destino &&
-            restante < Math.max(2, ambiente.raio * 0.22) &&
+            restante < limitar(ambiente.raio * 0.14, 1.7, 4) &&
             velocidadeAtual < 26
         ) {
             corpo.x = destino.x;
@@ -369,6 +399,11 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             ((cursor && distancia(corpo, cursor) < ambiente.raio * 4 ? 0.81 : 0.54) -
                 interno.atencao) *
             passo;
+        if (corpo.tempo >= renovarMapa) {
+            for (let i = 0; i < memoria.regioes.length; i += 1)
+                memoria.regioes[i] = Math.floor(memoria.regioes[i] * 0.78);
+            renovarMapa = corpo.tempo + 23;
+        }
         if (corpo.tempo >= registrar) {
             const area = setor(corpo, ambiente);
             memoria.regioes[area] = Math.min(600, memoria.regioes[area] + 1);
@@ -399,6 +434,7 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             }
         }
         if (corpo.estado === 'decolando' && idade > 0.83) trocar('voando');
+        frequencia += (frequenciaAlvo - frequencia) * passo * 3.5;
         corpo.fase = (corpo.fase + passo * Math.PI * 2 * frequencia) % (Math.PI * 2);
         const n = corpo.tempo;
         const vigia = Math.sin(n * 1.83 + ar) * 0.022 + Math.sin(n * 0.54) * 0.034;
@@ -436,17 +472,91 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         corpo.corpo = vigia * 0.3 + corrida * 0.13 + corpo.impacto;
     }
 
+    const anterior = { ...corpo };
+    const visual = { ...corpo };
+    const canais = [
+        'x',
+        'y',
+        'z',
+        'arfagem',
+        'inclinacao',
+        'asa',
+        'ponta',
+        'cauda',
+        'cabeca',
+        'pescoco',
+        'corpo',
+    ];
+    const copiarCanais = (de, para) => {
+        for (const canal of canais) para[canal] = de[canal];
+        para.rumo = de.rumo;
+    };
+
     return {
         corpo,
         interno,
         memoria,
+        redimensionar(antes, ambiente) {
+            const proporcaoX = ambiente.largura / Math.max(1, antes.largura);
+            const proporcaoY =
+                (ambiente.altura - ambiente.topo) / Math.max(1, antes.altura - antes.topo);
+            corpo.x = limitar(
+                corpo.x * proporcaoX,
+                ambiente.raio,
+                ambiente.largura - ambiente.raio,
+            );
+            corpo.y = limitar(
+                ambiente.topo + (corpo.y - antes.topo) * proporcaoY,
+                ambiente.topo + ambiente.raio,
+                ambiente.altura - ambiente.raio,
+            );
+            corpo.vx *= proporcaoX;
+            corpo.vy *= proporcaoY;
+            corpo.pouso = null;
+            destino = null;
+            percurso = [];
+            indice = 0;
+            trocar('voando');
+            copiarCanais(corpo, anterior);
+        },
+        retomar(apoio) {
+            destino = null;
+            percurso = [];
+            indice = 0;
+            inicio = apoio;
+            desde = corpo.tempo;
+            proxima = desde + 0.6 + aleatorio() * 0.75;
+            acumulado = 0;
+            Object.assign(corpo, {
+                x: apoio.x,
+                y: apoio.y,
+                rumo: apoio.rumo ?? 0,
+                vx: 0,
+                vy: 0,
+                vz: 0,
+                z: 0,
+                autonomia: true,
+                pouso: apoio,
+                estado: 'repouso',
+                acao: 'observar',
+            });
+            copiarCanais(corpo, anterior);
+        },
         avancar(dt, ambiente, cursor, voltar) {
             acumulado += limitar(dt, 0, 0.1);
             while (acumulado >= passo) {
+                copiarCanais(corpo, anterior);
                 executar(ambiente, cursor, voltar);
                 acumulado -= passo;
             }
-            return corpo;
+            Object.assign(visual, corpo);
+            if (!corpo.pouso) {
+                const t = acumulado / passo;
+                for (const canal of canais)
+                    visual[canal] = mistura(anterior[canal], corpo[canal], t);
+                visual.rumo = anterior.rumo + angulo(corpo.rumo - anterior.rumo) * t;
+            }
+            return visual;
         },
     };
 }

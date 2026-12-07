@@ -85,3 +85,39 @@ test('movimento reduzido deixa a arte estática e a camada autônoma suspensa', 
     await expect(page.locator('.passaro-camada')).toBeHidden();
     await expect(page.locator('#inicio [data-grou]')).toBeVisible();
 });
+
+test('o rig WebGL renderiza, mantém uma cena e recupera o contexto', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'Ensaio WebGL instrumentado em Chromium.');
+    test.setTimeout(70000);
+    const erros = [];
+    page.on('pageerror', (erro) => erros.push(erro.message));
+    page.on('console', (evento) => {
+        if (evento.type() === 'error') erros.push(evento.text());
+    });
+    await semente(page, 811);
+    await openSite(page);
+    const grou = page.locator('svg.passaro');
+    const canvas = page.locator('canvas.passaro-gpu');
+    await formar(page);
+    await expect(grou).toHaveAttribute('data-renderizador', 'webgl', { timeout: 20000 });
+    await expect(canvas).toHaveAttribute('data-triangulos', '238', { timeout: 15000 });
+    await expect(canvas).toHaveCount(1);
+    const marcador = await canvas.getAttribute('data-geometrias');
+    const perda = await canvas.evaluate((el) => {
+        const extensao = el.getContext('webgl2').getExtension('WEBGL_lose_context');
+        if (!extensao) return false;
+        extensao.loseContext();
+        setTimeout(() => extensao.restoreContext(), 1800);
+        return true;
+    });
+    if (perda) {
+        await expect(grou).toHaveAttribute('data-renderizador', 'svg', { timeout: 14000 });
+        await expect(grou).toHaveAttribute('data-renderizador', 'webgl', { timeout: 20000 });
+    }
+    await expect(canvas).toHaveAttribute('data-geometrias', marcador);
+    await expect(grou).toHaveAttribute('data-autonomo', 'true');
+    expect(erros).toEqual([]);
+});

@@ -186,7 +186,7 @@ export function criarRenderizadorPassaro(canvas) {
     canvas.addEventListener('webglcontextrestored', recuperar);
 
     return {
-        intervalo: software ? 36 : limitado ? 24 : 15,
+        intervalo: software ? 30 : limitado ? 22 : 15,
         pintar(pose, largura) {
             if (perdeu) return false;
             const lado = Math.ceil(largura * 1.82);

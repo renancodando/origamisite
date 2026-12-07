@@ -6,13 +6,16 @@ const TEXTO =
 const CONTROLES = 'a, button, input, select, textarea, summary, [role=button]';
 const APOIOS =
     '.service-sheet, .process-face, .benefit-list > li, .product-card, .origami-scene, .scene-facade, .overview-heading, .overview-cards, .overview-strip';
+const ESTRUTURAS =
+    '[data-parte="telefone-corpo"], [data-parte^="galho-"], [data-parte="fita"], .scene-sculpture';
 const MARCOS = [
-    // Pontos de contato sobre duas flores, as pontas das montanhas e a borda da base.
-    [126, 46],
-    [223, 139],
-    [569, 286],
-    [1035, 284],
-    [1299, 277],
+    // Pontos nas pétalas, nos cumes e na dobra da base, em coordenadas da própria peça.
+    [126, 46, 'folha-1'],
+    [223, 139, 'folha-6'],
+    [569, 286, 'montanhas'],
+    [1035, 284, 'base'],
+    [1299, 277, 'montanhas'],
+    [659, 288, 'base'],
 ];
 
 function aberto(elemento) {
@@ -47,7 +50,7 @@ function linhaLivre(a, b, espaco, raio, compacta) {
     return true;
 }
 
-function criarGrade() {
+export function criarGrade() {
     const menor = new Float32Array(36 * 28);
     const anterior = new Int16Array(menor.length);
     const vistos = new Uint8Array(menor.length);
@@ -207,6 +210,9 @@ export function criarAmbiente(raiz, recorte) {
         origem: null,
         apoio: (id) => apoioPorId.get(id),
         rota: grade.rota,
+        oclusao(x, y, raio) {
+            return protecao.some((rect) => dentro(x, y, rect, raio));
+        },
         evitar(x, y, vx, vy, saida, voltar) {
             const margem = ambiente.raio;
             const antecipadoX = x + vx * 0.23;
@@ -226,15 +232,12 @@ export function criarAmbiente(raiz, recorte) {
                 let dy = antecipadoY - cy;
                 let d = Math.hypot(dx, dy);
                 if (d < 0.05) {
-                    const lados = [
-                        antecipadoX - r.l,
-                        r.r - antecipadoX,
-                        antecipadoY - r.t,
-                        r.b - antecipadoY,
-                    ];
-                    const lado = lados.indexOf(Math.min(...lados));
-                    dx = lado === 0 ? -1 : lado === 1 ? 1 : 0;
-                    dy = lado === 2 ? -1 : lado === 3 ? 1 : 0;
+                    const horizontal = Math.min(antecipadoX - r.l, r.r - antecipadoX);
+                    const vertical = Math.min(antecipadoY - r.t, r.b - antecipadoY);
+                    const bordaX = antecipadoX - r.l < r.r - antecipadoX ? -1 : 1;
+                    const bordaY = antecipadoY - r.t < r.b - antecipadoY ? -1 : 1;
+                    dx = horizontal < vertical ? bordaX : 0;
+                    dy = horizontal < vertical ? 0 : bordaY;
                     d = 1;
                 }
                 const empurrao = forcar(margem - d);
@@ -260,6 +263,12 @@ export function criarAmbiente(raiz, recorte) {
             texto: [...capitulo.querySelectorAll(TEXTO)],
             interativos: [...capitulo.querySelectorAll(CONTROLES)],
             apoios: [...capitulo.querySelectorAll(APOIOS)],
+            estruturas: [...capitulo.querySelectorAll(ESTRUTURAS)],
+            marcos: MARCOS.map(([x, y, nome]) => ({
+                x,
+                y,
+                parte: capitulo.querySelector(`.hero-art [data-parte="${nome}"]`),
+            })).filter(({ parte }) => parte),
         }));
         assinatura = '';
     }
@@ -337,23 +346,41 @@ export function criarAmbiente(raiz, recorte) {
                     });
                 }
             }
-            if (secao.id === 'inicio' || secao.id === 'transformacao') {
-                const svg = secao.raiz.querySelector('.hero-art svg');
-                const matriz = svg?.getScreenCTM();
-                if (matriz && (secao.id === 'inicio' || aberto(svg.parentElement.parentElement))) {
-                    for (const [i, [x, y]] of MARCOS.entries()) {
-                        const superficie = matriz.b * x + matriz.d * y + matriz.f;
-                        apoios.push({
-                            id: `${secao.id}-papel-${i}`,
-                            x: matriz.a * x + matriz.c * y + matriz.e,
-                            y: superficie - ambiente.raio * 0.58,
-                            superficie,
-                            apoio: true,
-                            rumo: i % 2 ? Math.PI : 0,
-                            interesse: 0.7,
-                        });
-                    }
-                }
+            for (const no of secao.estruturas) {
+                const visivel = no.hasAttribute('data-parte')
+                    ? no.hasAttribute('data-visivel')
+                    : !no.closest('[data-face]:not([data-aberta])');
+                if (!visivel) continue;
+                const rect = no.getBoundingClientRect();
+                if (rect.width > ambiente.largura * 0.72 || rect.height > ambiente.altura * 0.68)
+                    continue;
+                adicionarCaixa(no, rect, no.hasAttribute('data-aberta') ? 0 : 4, proximos);
+            }
+            for (const [i, { x, y, parte }] of secao.marcos.entries()) {
+                const matriz = parte.hasAttribute('data-aberta') && parte.getScreenCTM();
+                if (!matriz || parte.closest('[data-face]:not([data-aberta])')) continue;
+                const superficie = matriz.b * x + matriz.d * y + matriz.f;
+                apoios.push({
+                    id: `${secao.id}-papel-${i}`,
+                    x: matriz.a * x + matriz.c * y + matriz.e,
+                    y: superficie - ambiente.raio * 0.58,
+                    superficie,
+                    apoio: true,
+                    rumo: i % 2 ? Math.PI : 0,
+                    interesse: 0.7,
+                });
+            }
+            for (const [i, frac] of [0.16, 0.35, 0.74, 0.91].entries()) {
+                if (secao.id === 'inicio') continue;
+                apoios.push({
+                    id: `${secao.id}-borda-${i}`,
+                    x: ambiente.largura * frac,
+                    y: cap.top - ambiente.raio * 0.64,
+                    superficie: cap.top,
+                    rumo: i % 2 ? 0 : Math.PI,
+                    apoio: true,
+                    interesse: 0.17,
+                });
             }
         }
         caixas = [...importantes, ...proximos];

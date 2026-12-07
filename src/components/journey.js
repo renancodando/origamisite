@@ -292,17 +292,19 @@ export function mountJourney(root) {
         root.querySelector('#inicio h1').focus({ preventScroll: true });
     });
 
+    // carrossel, details e filtros mudam só um atributo: sem remedir, a face mostrada ficaria com a caixa antiga
     new MutationObserver((registros) => {
-        if (
-            !registros.some(
-                (registro) => registro.addedNodes.length || registro.removedNodes.length,
-            )
-        )
-            return;
-        marcarFluxo(root);
-        faces.varrer();
+        if (registros.some((registro) => registro.type === 'childList')) {
+            marcarFluxo(root);
+            faces.varrer();
+        }
         requestMeasure();
-    }).observe(root.querySelector('main'), { childList: true, subtree: true });
+    }).observe(root.querySelector('main'), {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'open'],
+    });
 
     addEventListener('scroll', schedule, { passive: true });
     addEventListener('scroll', preCarregar, { passive: true });

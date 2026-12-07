@@ -17,9 +17,17 @@ async function medirTrilho(page) {
         const cabecalho = document.querySelector('.site-header').offsetHeight;
         const heroi = document.querySelector('#inicio');
         const maximo = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+        // o trecho da capa vem antes: y0 é onde a formação começa, depois que a carta abriu
+        const capa = heroi.querySelector('.capa-trilho')?.offsetHeight ?? 0;
+        const inicio = Math.max(0, topo(heroi) - cabecalho);
         return {
-            y0: Math.max(0, topo(heroi) - cabecalho),
-            trecho: Math.max(1, heroi.offsetHeight - heroi.querySelector('.hero-pin').offsetHeight),
+            inicio,
+            capa,
+            y0: inicio + capa,
+            trecho: Math.max(
+                1,
+                heroi.offsetHeight - heroi.querySelector('.hero-pin').offsetHeight - capa,
+            ),
             maximo,
             capitulos: [...document.querySelectorAll('main > [data-chapter]')]
                 .filter((capitulo) => capitulo.id !== 'inicio')
@@ -97,6 +105,12 @@ async function retrato(page) {
         const { from, to, pose, progress } = document.querySelector('.paper-stage').dataset;
         return {
             palco: [from, to, pose, progress].join('|'),
+            capa: [
+                document.querySelector('.hero-pin').dataset.capa,
+                ...[...document.querySelectorAll('.capa-aba, .capa-lado, .capa-sombra')].map(
+                    (parte) => parte.style.cssText,
+                ),
+            ].join('|'),
             folha: document.querySelector('.folha').style.transform,
             faces: [...document.querySelectorAll('[data-face]')].map((face) =>
                 [
@@ -148,12 +162,36 @@ async function pixelsDiferentes(page, primeira, segunda) {
     );
 }
 
-test('A01–A04: abre só com a folha branca, sem relógio, e o primeiro pixel de rolagem já dobra', async ({
+test('A01–A04: abre com a carta RNCWEB fechada, sem relógio, e o primeiro pixel de rolagem já dobra', async ({
     page,
 }) => {
     await openSite(page);
     const trilho = await medirTrilho(page);
-    expect(trilho.y0).toBeLessThanOrEqual(1);
+    expect(trilho.inicio).toBeLessThanOrEqual(1);
+    expect(trilho.capa).toBeGreaterThan(200);
+
+    // a marca é o que se vê primeiro: impressa no verso da aba de fora, inteira dentro da tela
+    const carta = await page.evaluate(() => {
+        const logo = document.querySelector('.capa-logo').getBoundingClientRect();
+        const pino = document.querySelector('.hero-pin');
+        const folha = document.querySelector('.folha');
+        return {
+            estado: pino.dataset.capa,
+            texto: document.querySelector('.capa-logo').textContent.trim(),
+            logo: [logo.left, logo.top, logo.right, logo.bottom],
+            largura: innerWidth,
+            altura: innerHeight,
+            papelDaFolha: getComputedStyle(folha.querySelector('.paper-stage')).visibility,
+        };
+    });
+    expect(carta.estado).toBe('fechada');
+    expect(carta.texto).toBe('RNCWEB');
+    expect(carta.logo[0]).toBeGreaterThanOrEqual(0);
+    expect(carta.logo[1]).toBeGreaterThanOrEqual(0);
+    expect(carta.logo[2]).toBeLessThanOrEqual(carta.largura);
+    expect(carta.logo[3]).toBeLessThanOrEqual(carta.altura);
+    expect(carta.logo[2] - carta.logo[0]).toBeGreaterThan(carta.largura * 0.15);
+    expect(carta.papelDaFolha).toBe('hidden');
 
     const inicial = await lerHeroi(page);
     expect(Object.entries(inicial.faces).filter(([, estado]) => estado !== 'fechada')).toEqual([]);
@@ -183,6 +221,21 @@ test('A01–A04: abre só com a folha branca, sem relógio, e o primeiro pixel d
     await page.waitForTimeout(2500);
     expect(await retrato(page)).toEqual(parado);
     expect(await pixelsDiferentes(page, antes, await page.screenshot())).toBe(0);
+
+    // 6 px já levantam a aba com a marca; a folha segue parada até a carta abrir
+    await scrollTo(page, trilho.inicio + 6);
+    const levantada = await retrato(page);
+    expect(levantada.capa).not.toBe(parado.capa);
+    expect(levantada.capa.startsWith('abrindo|')).toBe(true);
+    expect(levantada.folha).toBe(parado.folha);
+    expect(await pixelsDiferentes(page, antes, await page.screenshot())).toBeGreaterThan(200);
+
+    // aberta, a carta cobre a folha ponto a ponto: a troca para a folha de verdade não pisca
+    await scrollTo(page, trilho.y0 - 1);
+    const quaseAberta = await page.screenshot();
+    await scrollTo(page, trilho.y0);
+    expect(await page.locator('.hero-pin').getAttribute('data-capa')).toBe('aberta');
+    expect(await pixelsDiferentes(page, quaseAberta, await page.screenshot())).toBeLessThan(400);
 
     await scrollTo(page, trilho.y0 + 6);
     const movido = await retrato(page);
@@ -305,6 +358,8 @@ test('a mesma rolagem devolve a mesma pose depois de 10 ciclos de ida e volta', 
     const trilho = await medirTrilho(page);
     const [servicos, processo, loja] = trilho.capitulos;
     const posicoes = [
+        trilho.inicio + Math.round(trilho.capa * 0.3),
+        trilho.inicio + Math.round(trilho.capa * 0.7),
         naFormacao(trilho, 0.2),
         naFormacao(trilho, 0.5),
         naFormacao(trilho, 0.8),

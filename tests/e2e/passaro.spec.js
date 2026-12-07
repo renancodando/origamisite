@@ -5,9 +5,10 @@ import { disableWebGL, openSite, readPose, scrollTo } from './support.js';
 async function formar(page) {
     const altura = await page.evaluate(() => {
         const hero = document.querySelector('#inicio');
-        return (
-            Math.ceil((hero.offsetHeight - hero.querySelector('.hero-pin').offsetHeight) * 0.6) + 1
-        );
+        // a formação só começa depois do trecho em que a carta com a marca abre
+        const capa = hero.querySelector('.capa-trilho')?.offsetHeight ?? 0;
+        const trecho = hero.offsetHeight - hero.querySelector('.hero-pin').offsetHeight - capa;
+        return capa + Math.ceil(trecho * 0.6) + 1;
     });
     await scrollTo(page, altura);
     return altura;

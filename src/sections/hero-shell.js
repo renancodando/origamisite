@@ -1,8 +1,8 @@
 // RNCWEB | OrigamiSite
 import { brand as defaultBrand } from '../config/brand.js';
-import { brandFace } from '../components/brand-art.js';
+import { brandFace, brandLogoUrl } from '../components/brand-art.js';
 import { escapeHtml } from '../components/html.js';
-import { icon } from '../components/icons.js';
+import { icon, logoMark } from '../components/icons.js';
 import { renderPaperRelief } from '../components/paper-relief.js';
 
 const benefits = [
@@ -36,6 +36,21 @@ function scopeArtwork(markup, prefix) {
         .replace(/\bhref="#([\w.-]+)"/g, (match, id) =>
             scoped.has(id) ? `href="#${prefix}-${id}"` : match,
         );
+}
+
+// a marca vai impressa no verso da aba de fora: é ela que encara quem chega com a carta fechada
+function capa(brand) {
+    const logo = brandLogoUrl(brand);
+    const marca = logo
+        ? `<img class="capa-marca" src="${escapeHtml(logo)}" alt="" style="--logo-aspect:${Number(brand.aspectRatio) || 1}">`
+        : logoMark().replace('class="logo-mark"', 'class="capa-marca"');
+    return `<div class="capa" aria-hidden="true">
+                <div class="capa-chao"></div>
+                <div class="capa-miolo"></div>
+                <div class="capa-aba" data-aba="base"><div class="capa-lado"></div><div class="capa-lado capa-verso"></div></div>
+                <div class="capa-sombra"></div>
+                <div class="capa-aba" data-aba="topo"><div class="capa-lado"></div><div class="capa-lado capa-verso"><p class="capa-logo">${marca}<span>${escapeHtml(brand.shortName)}</span></p></div></div>
+            </div>`;
 }
 
 export function paperLink(
@@ -89,11 +104,13 @@ export function renderHero({ overview = false, artwork = '', brand = defaultBran
     </div>`;
     if (overview) return `<div class="hero hero-compact">${contents}</div>`;
     return `<section id="inicio" class="hero chapter" data-chapter="inicio">
+        <span class="capa-trilho" aria-hidden="true"></span>
         <div class="hero-pin">
             <div class="folha">
                 <div class="paper-stage" aria-hidden="true"><canvas class="paper-engine"></canvas></div>
                 ${contents}
             </div>
+            ${capa(brand)}
         </div>
     </section>`;
 }

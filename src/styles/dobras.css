@@ -25,6 +25,19 @@
     position: relative;
     z-index: 1;
 }
+.capa,
+.capa-trilho {
+    display: none;
+}
+.capa-trilho {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: var(--capa, 0px);
+    visibility: hidden;
+    pointer-events: none;
+}
 
 html.medindo [data-face],
 html.medindo .folha {
@@ -76,10 +89,13 @@ html.medindo .folha {
             linear-gradient(28deg, #fff5, transparent 39%, #9b7b6312 39.3%, transparent 40%),
             var(--paper-front);
     }
+    /* o trecho da capa vem antes da formação: a carta abre e só então a folha se aproxima */
     html.dobras .hero:not(.hero-compact) {
-        min-height: calc(280svh - var(--header-height));
+        --capa: clamp(300px, 50svh, 520px);
+        min-height: calc(280svh + var(--capa) - var(--header-height));
     }
     html.dobras .hero-pin {
+        --folha-escala: 0.56;
         position: sticky;
         top: var(--header-height);
         display: block;
@@ -87,7 +103,6 @@ html.medindo .folha {
         min-height: 0;
     }
     html.dobras .folha {
-        --folha-escala: 0.56;
         height: 100%;
         min-height: 0;
         background: var(--paper-front);
@@ -99,6 +114,144 @@ html.medindo .folha {
     }
     html.dobras .folha > .paper-stage::before {
         background: var(--paper-front);
+    }
+
+    html.dobras .capa-trilho {
+        display: block;
+    }
+    /* carta dobrada em três: fechada mostra só o terço do meio, aberta cobre a folha ponto a ponto */
+    html.dobras .capa {
+        --topo: 33.5%;
+        --base: 31%;
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        transform: translateY(calc(var(--header-height) * -0.5)) perspective(1600px) rotateX(9deg)
+            scale(var(--folha-escala));
+        transform-style: preserve-3d;
+    }
+    html.dobras .capa > * {
+        position: absolute;
+        left: 0;
+        right: 0;
+    }
+    html.dobras .capa-chao {
+        top: var(--chao-topo, var(--topo));
+        bottom: var(--chao-base, var(--base));
+        box-shadow:
+            0 34px 64px -26px rgb(66 50 34 / 0.36),
+            0 3px 9px rgb(66 50 34 / 0.14);
+    }
+    html.dobras .capa-miolo {
+        top: var(--topo);
+        bottom: var(--base);
+        background: var(--paper-front);
+    }
+    html.dobras .capa-sombra {
+        top: var(--topo);
+        height: var(--sombra-alt, 0%);
+        background: linear-gradient(rgb(66 50 34 / var(--sombra-a, 0)), transparent);
+        transform: translateZ(1.5px);
+    }
+    html.dobras .capa-aba {
+        transform-style: preserve-3d;
+    }
+    html.dobras .capa-aba[data-aba='topo'] {
+        top: 0;
+        height: var(--topo);
+        transform-origin: 50% 100%;
+        transform: translateZ(var(--alto, 2px)) rotateX(calc(var(--giro, 180) * -1deg));
+    }
+    html.dobras .capa-aba[data-aba='base'] {
+        bottom: 0;
+        height: var(--base);
+        transform-origin: 50% 0;
+        transform: translateZ(var(--alto, 1px)) rotateX(calc(var(--giro, 180) * 1deg));
+    }
+    /* o lombo do vinco: escuro do lado de dentro da dobra, claro no lado de fora que pega a luz */
+    html.dobras .capa-lado {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        background: linear-gradient(
+                var(--lombo),
+                rgb(66 50 34 / calc(var(--curva, 1) * 0.22)),
+                transparent 14px
+            )
+            var(--paper-front);
+    }
+    html.dobras .capa-verso {
+        transform: rotateX(180deg);
+        background:
+            linear-gradient(
+                var(--lombo),
+                rgb(255 253 248 / calc(var(--curva, 1) * 0.6)),
+                transparent 10px
+            ),
+            linear-gradient(172deg, #ece4d9, var(--paper-shadow));
+    }
+    html.dobras .capa-aba[data-aba='topo'] .capa-verso {
+        box-shadow: 0 1.5px 2.5px rgb(66 50 34 / calc(var(--curva, 1) * var(--curva, 1) * 0.35));
+    }
+    html.dobras .capa-aba[data-aba='topo'] > .capa-lado:not(.capa-verso),
+    html.dobras .capa-aba[data-aba='base'] > .capa-verso {
+        --lombo: to top;
+    }
+    /* a frente passa 1 px da dobradiça: aberta, a borda serrilhada das duas camadas não deixa fresta */
+    html.dobras .capa-aba[data-aba='topo'] > .capa-lado:not(.capa-verso) {
+        bottom: -1px;
+    }
+    html.dobras .capa-aba[data-aba='base'] > .capa-lado:not(.capa-verso) {
+        top: -1px;
+    }
+    html.dobras .capa-aba[data-aba='base'] > .capa-lado:not(.capa-verso),
+    html.dobras .capa-aba[data-aba='topo'] > .capa-verso {
+        --lombo: to bottom;
+    }
+    html.dobras .capa-lado::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--tom, transparent);
+    }
+    html.dobras .capa-verso {
+        display: grid;
+        place-items: center;
+        container-type: size;
+    }
+    html.dobras .capa-logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3em;
+        margin: 0;
+        color: var(--text);
+        font-size: min(40cqh, 13cqw);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.055em;
+    }
+    html.dobras .capa-marca {
+        width: 1.3em;
+        height: auto;
+        flex: none;
+    }
+    html.dobras img.capa-marca {
+        width: calc(1.3em * var(--logo-aspect, 1));
+        height: 1.3em;
+        object-fit: contain;
+    }
+    html.dobras .hero-pin[data-capa='aberta'] > .capa {
+        visibility: hidden;
+    }
+    /* enquanto a carta não abre, a folha de baixo não aparece: os terços de cima e de baixo estão dobrados */
+    html.dobras .hero-pin:not([data-capa='aberta']) > .folha {
+        background: transparent;
+        box-shadow: none !important;
+    }
+    html.dobras .hero-pin:not([data-capa='aberta']) > .folha > .paper-stage {
+        visibility: hidden;
     }
     html.dobras .hero-pin .hero-visual {
         min-height: min(var(--hero-height), max(420px, 50vw));
@@ -142,8 +295,10 @@ html.medindo .folha {
     }
 
     @media (max-width: 670px) {
-        html.dobras .folha {
+        html.dobras .hero-pin {
             --folha-escala: 0.68;
+        }
+        html.dobras .folha {
             display: block;
         }
         html.dobras .hero-pin .hero-visual {

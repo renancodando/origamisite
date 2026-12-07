@@ -7,6 +7,7 @@ import {
     TRILHO_DA_HEROI,
 } from '../animations/timeline.js';
 import { theme } from '../config/theme.js';
+import { criarCapa } from './capa.js';
 import { criarFaces, marcarFluxo } from './dobras.js';
 import { criarEscultura } from './escultura.js';
 import { criarPassaro } from './passaro.js';
@@ -22,6 +23,7 @@ export function mountJourney(root) {
     const stage = folha.querySelector('.paper-stage');
     const canvas = stage.querySelector('canvas');
     const relevo = hero.querySelector('.hero-relief');
+    const trilhoDaCapa = hero.querySelector('.capa-trilho');
     const chapters = [...root.querySelectorAll('main > [data-chapter]')];
     const indexed = new Map(chapters.map((chapter, i) => [chapter.dataset.chapter, i]));
     const links = root.querySelectorAll('[data-nav]');
@@ -34,8 +36,10 @@ export function mountJourney(root) {
     const escultura = criarEscultura(hero.querySelector('.hero-art svg'));
     const esculturaFinal = criarEscultura(panorama?.querySelector('.hero-art svg'));
     const passaro = criarPassaro(root, schedule);
+    const capa = criarCapa(pin);
 
-    const medida = { y0: 0, trecho: 1, formacao: 1, leitura: 0, saida: 1, fimHeroi: 0 };
+    // y0 é onde a formação começa: antes dele fica o trecho da capa, que abre a carta com a marca
+    const medida = { capa: 0, y0: 0, trecho: 1, formacao: 1, leitura: 0, saida: 1, fimHeroi: 0 };
     const viewport = { largura: innerWidth, altura: innerHeight };
     let stops = [];
     let cabecalho = 0;
@@ -58,8 +62,9 @@ export function mountJourney(root) {
         cabecalho = header.offsetHeight;
         maximo = Math.max(0, document.documentElement.scrollHeight - innerHeight);
         const topoHeroi = faces.topoNoDocumento(hero);
-        medida.y0 = Math.max(0, topoHeroi - cabecalho);
-        medida.trecho = Math.max(1, hero.offsetHeight - pin.offsetHeight);
+        medida.capa = trilhoDaCapa?.offsetHeight ?? 0;
+        medida.y0 = Math.max(0, topoHeroi - cabecalho) + medida.capa;
+        medida.trecho = Math.max(1, hero.offsetHeight - pin.offsetHeight - medida.capa);
         medida.formacao = medida.trecho * FORMACAO;
         medida.leitura = medida.trecho * LEITURA;
         medida.saida = Math.max(1, medida.trecho - medida.formacao - medida.leitura);
@@ -74,10 +79,11 @@ export function mountJourney(root) {
         }));
         if (!reduced.matches && next.length > 1) {
             next[0] = { id: 'inicio', y: Math.round(medida.y0 + medida.formacao) };
-            next.unshift({ id: 'entrada', y: medida.y0 });
+            next.unshift({ id: 'entrada', y: medida.y0 - medida.capa });
         }
         stops = next;
         faces.medir(viewport);
+        capa.medir();
         passaro.medir({ cabecalho, viewport, medida, capitulos: chapters });
         if (
             preserveProgress &&
@@ -151,6 +157,8 @@ export function mountJourney(root) {
 
         const reduzido = reduced.matches;
         const relativo = y - medida.y0;
+        const cobertura = reduzido ? 1 : faixa(relativo + medida.capa, 0, medida.capa);
+        capa.pintar(cobertura);
         const uForma = reduzido ? 1 : faixa(relativo, 0, medida.formacao);
         const uSaida = reduzido
             ? 0
@@ -173,7 +181,8 @@ export function mountJourney(root) {
         const panoramaFace = faces.cadeia(panorama?.querySelector('.hero-art'))[0];
         esculturaFinal.pintar({ reduzido, uForma: panoramaFace ? panoramaFace.q : 1, uSaida: 0 });
         passaro.pintar({ ...estado, frame }, agora);
-        if (engine && !reduzido && y < medida.fimHeroi)
+        // com a carta fechada a folha de baixo nem aparece: desenhar o motor ali só gastaria quadro
+        if (engine && !reduzido && cobertura >= 1 && y < medida.fimHeroi)
             engine.render(...quadroDoMotor(uForma, uSaida));
     }
 

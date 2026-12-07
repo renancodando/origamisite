@@ -1,5 +1,6 @@
 // RNCWEB | Ensaio prolongado, réplicas e medições do grou
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { setTimeout as aguardar } from 'node:timers/promises';
@@ -8,10 +9,18 @@ import { chromium } from 'playwright';
 const url = process.env.ORIGAMI_BASE_URL ?? 'http://127.0.0.1:3000/';
 const segundos = Number(process.env.ORIGAMI_PASSARO_SEGUNDOS ?? 600);
 const saida = resolve(process.env.ORIGAMI_PASSARO_SAIDA ?? 'artifacts/passaro-bancada.json');
+const modoGPU = process.env.ORIGAMI_PASSARO_GPU ?? 'software';
+assert.ok(['software', 'hardware'].includes(modoGPU), 'GPU: software ou hardware');
+assert.ok(Number.isFinite(segundos) && segundos > 0, 'Duração inválida');
 await mkdir(dirname(saida), { recursive: true });
 const navegador = await chromium.launch({
-    executablePath: process.env.ORIGAMI_CHROMIUM || '/usr/bin/chromium',
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    executablePath:
+        process.env.ORIGAMI_CHROMIUM ||
+        (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+    args:
+        modoGPU === 'software'
+            ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+            : ['--enable-gpu'],
 });
 
 const perfil = [
@@ -90,6 +99,12 @@ try {
         const info = ctx.getExtension('WEBGL_debug_renderer_info');
         return info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
     });
+    if (modoGPU === 'hardware') {
+        assert.ok(
+            renderer && !/swiftshader|llvmpipe|softpipe|software|lavapipe|basic render/i.test(renderer),
+            `GPU física não confirmada: ${renderer}`,
+        );
+    }
     const inicio = performance.now();
     const divisao = segundos / 4;
     const duracao = Math.max(1, Math.min(30, divisao / 2));
@@ -117,6 +132,9 @@ try {
                 chamadas: Number(canvas.dataset.chamadas),
                 resolucao: Number(canvas.dataset.resolucao),
                 p50: frames[Math.floor(frames.length * 0.5)] ?? 0,
+                atualizacoesPorSegundo: frames.length
+                    ? (1000 * frames.length) / frames.reduce((soma, valor) => soma + valor, 0)
+                    : null,
                 p95: frames[Math.floor(frames.length * 0.95)] ?? 0,
                 intervaloTotal: frames.reduce((soma, valor) => soma + valor, 0),
                 frames: frames.length,
@@ -159,7 +177,17 @@ try {
     await writeFile(
         saida,
         JSON.stringify(
-            { navegador: navegador.version(), url, segundos, renderer, amostras, erros },
+            {
+                navegador: navegador.version(),
+                url,
+                segundos,
+                modoGPU,
+                renderer,
+                duracaoObservada: amostras.at(-1)?.segundos ?? 0,
+                apoiosDistintos: amostras.at(-1)?.pousos ?? [],
+                amostras,
+                erros,
+            },
             null,
             2,
         ) + '\n',

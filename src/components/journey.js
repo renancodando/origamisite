@@ -95,6 +95,13 @@ export function mountJourney(root) {
         }
         stops = next;
         faces.medir(viewport);
+        // centro de cada cena com as faces planas: é ele que diz quando a escultura está à vista
+        html.classList.add('medindo');
+        for (const [svg, cena] of cenas) {
+            const caixa = svg.getBoundingClientRect();
+            cena.centro = caixa.height ? caixa.top + scrollY + caixa.height / 2 : null;
+        }
+        html.classList.remove('medindo');
         capa.medir();
         passaro.medir({ cabecalho, viewport, medida, capitulos: chapters });
         if (
@@ -190,9 +197,18 @@ export function mountJourney(root) {
         }
         faces.pintar(estado);
         escultura.pintar(estado);
-        for (const { escultura: cena, face } of cenas.values()) {
-            // num cartão que ainda gira, a escultura espera ele passar da metade para levantar
-            const q = reduzido || !face ? 1 : face.sensor ? face.q : faixa(face.q, 0.4, 1);
+        for (const { escultura: cena, face, centro } of cenas.values()) {
+            let q = 1;
+            if (!reduzido && face) {
+                // num cartão que ainda gira, a escultura espera ele passar da metade; e só abre à vista
+                const porta = face.sensor ? face.q : faixa(face.q, 0.4, 1);
+                const fim = Math.min((centro ?? 0) - viewport.altura * 0.45, maximo);
+                const vista =
+                    centro === null
+                        ? 1
+                        : suave(faixa(y, Math.min(fim - viewport.altura * 0.4, fim - 1), fim));
+                q = Math.min(porta, vista);
+            }
             cena.pintar({ reduzido, uForma: q, uSaida: 0 });
         }
         const panoramaFace = faces.cadeia(panorama?.querySelector('.hero-art'))[0];

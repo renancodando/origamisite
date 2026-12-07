@@ -4,7 +4,6 @@ const norma = Math.hypot(-0.55, -0.74, 0.77);
 const LUZ = [-0.55 / norma, -0.74 / norma, 0.77 / norma];
 const AMBIENTE = 0.7;
 const REPOUSO = AMBIENTE + (1 - AMBIENTE) * LUZ[2];
-const EPSILON = 1e-4;
 // fechada fica a meio grau do perfil: a caixa nunca zera e o elemento segue localizável e focável
 const FECHADA = 89.5;
 const CONTROLE = 'a, button, summary, [role="button"]';
@@ -187,10 +186,7 @@ export function criarFaces(raiz, { heroi }) {
         let altura = el.offsetHeight;
         let caixa;
         if (svg) {
-            const anterior = el.style.transform;
-            el.style.transform = 'none';
             caixa = el.getBoundingClientRect();
-            el.style.transform = anterior;
             largura = caixa.width;
             altura = caixa.height;
         }
@@ -246,7 +242,15 @@ export function criarFaces(raiz, { heroi }) {
     }
 
     function medir(viewport) {
-        for (const face of faces) medirFace(face);
+        // svg só se mede pela caixa na tela: com o pai dobrado e a folha em escala, a dobradiça mudava conforme a rolagem
+        const html = document.documentElement;
+        html.classList.add('medindo');
+        for (const face of faces) {
+            medirFace(face);
+            // a transformação guardada leva a dobradiça da medida anterior: sem isso a face parada ficava com ela
+            face.q = -1;
+        }
+        html.classList.remove('medindo');
         for (const face of faces) {
             if (face.tipo !== 'fluxo') continue;
             face.atraso =
@@ -267,7 +271,8 @@ export function criarFaces(raiz, { heroi }) {
     }
 
     function aplicar(face, q, dobra) {
-        if (Math.abs(q - face.q) < EPSILON && dobra === face.dobraAtual) return;
+        // igualdade exata: com tolerância a pose passava a depender do caminho da rolagem
+        if (q === face.q && dobra === face.dobraAtual) return;
         face.q = q;
         face.dobraAtual = dobra;
         if (face.sensor) return;

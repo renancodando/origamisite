@@ -194,7 +194,7 @@
         </g>
         <g data-hero-fold="tree" stroke="#4a3022" stroke-width=".35" stroke-linejoin="round">
             <g data-parte="arvore-base">
-                <ellipse cx="147" cy="300" rx="78" ry="19" fill="url(#hero-contact)" transform="rotate(-10 147 300)"/>
+                <ellipse cx="147" cy="300" rx="78" ry="19" fill="url(#hero-contact)" stroke="none" transform="rotate(-10 147 300)"/>
                 <path d="m86 321 39-52 38-15-28 37Z" fill="url(#hero-bark-valley)"/>
                 <path d="m86 321 49-30 39-11-8 15-36 4Z" fill="#c89d70"/>
                 <path d="m86 321 44-22 28-11-3 8-17 1Z" fill="#6e4b35"/>

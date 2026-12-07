@@ -2,7 +2,7 @@ import { faixa, suave } from '../animations/timeline.js';
 
 const norma = Math.hypot(-0.55, -0.74, 0.77);
 const LUZ = [-0.55 / norma, -0.74 / norma, 0.77 / norma];
-const AMBIENTE = 0.58;
+const AMBIENTE = 0.7;
 const REPOUSO = AMBIENTE + (1 - AMBIENTE) * LUZ[2];
 const EPSILON = 1e-4;
 

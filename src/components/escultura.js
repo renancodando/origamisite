@@ -114,15 +114,17 @@ const FASES = {
 };
 // ordem de nascimento das folhas: cada uma depois do próprio galho
 const FOLHAS = { 3: 0.39, 1: 0.46, 2: 0.48, 4: 0.51, 5: 0.56, 6: 0.6 };
+// na saída o pássaro decola primeiro (0–0,2) e as folhas fecham na ordem inversa do nascimento
+const SAIDA_DAS_FOLHAS = Object.keys(FOLHAS).sort((a, b) => FOLHAS[b] - FOLHAS[a]);
 for (const [folha, inicio] of Object.entries(FOLHAS)) {
-    const recuo = 0.03 * (6 - Number(folha));
+    const recuo = 0.022 * SAIDA_DAS_FOLHAS.indexOf(folha);
     FASES[`folha-${folha}`] = [
         [inicio, inicio + 0.05],
-        [0.02 + recuo, 0.1 + recuo],
+        [0.09 + recuo, 0.15 + recuo],
     ];
     const metade = [
         [inicio + 0.015, inicio + 0.065],
-        [recuo, 0.07 + recuo],
+        [0.07 + recuo, 0.13 + recuo],
     ];
     FASES[`folha-${folha}-a`] = metade;
     FASES[`folha-${folha}-b`] = metade;
@@ -181,7 +183,7 @@ function montarParte(elemento) {
     return { el: elemento, id, a: regra.a, d, n, fase: fases[0], saida: fases[1], q: -1 };
 }
 
-function matriz({ a, d, n }, q) {
+function valores({ a, d, n }, q) {
     const teta = (Math.PI / 2) * (1 - q);
     const c = Math.cos(teta);
     const s = PROFUNDIDADE * Math.sin(teta) * c;
@@ -189,9 +191,17 @@ function matriz({ a, d, n }, q) {
     const m01 = d[0] * d[1] + c * n[0] * n[1] + s * OBLIQUO[0] * n[1];
     const m10 = d[1] * d[0] + c * n[1] * n[0] + s * OBLIQUO[1] * n[0];
     const m11 = d[1] * d[1] + c * n[1] * n[1] + s * OBLIQUO[1] * n[1];
-    const e = a[0] - (m00 * a[0] + m01 * a[1]);
-    const f = a[1] - (m10 * a[0] + m11 * a[1]);
-    return [m00, m10, m01, m11, e, f].map((valor) => Number(valor.toFixed(5))).join(' ');
+    return [m00, m10, m01, m11, a[0] - (m00 * a[0] + m01 * a[1]), a[1] - (m10 * a[0] + m11 * a[1])];
+}
+
+const matriz = (parte, q) =>
+    valores(parte, q)
+        .map((valor) => Number(valor.toFixed(5)))
+        .join(' ');
+
+export function matrizDeDobra({ a, b, d }, q) {
+    const direcao = unitario(d ?? [b[0] - a[0], b[1] - a[1]]);
+    return valores({ a, d: direcao, n: [-direcao[1], direcao[0]] }, q);
 }
 
 export function criarEscultura(svg) {
@@ -214,6 +224,8 @@ export function criarEscultura(svg) {
             else parte.el.setAttribute('transform', `matrix(${matriz(parte, q)})`);
             parte.el.toggleAttribute('data-aberta', q >= 1);
             parte.el.toggleAttribute('data-visivel', q > 0);
+            if (q > 0) parte.el.removeAttribute('visibility');
+            else parte.el.setAttribute('visibility', 'hidden');
         }
     }
 

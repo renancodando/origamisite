@@ -6,6 +6,13 @@ const angulo = (valor) => Math.atan2(Math.sin(valor), Math.cos(valor));
 const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const suave = (t) => limitar(t) ** 2 * (3 - 2 * limitar(t));
 
+// a escala do voo acompanha a tela: velocidade de cruzeiro, profundidade usável e gravidade
+function escalaDoVoo(ambiente) {
+    const lado = Math.min(ambiente.largura, ambiente.altura);
+    const velocidade = limitar(lado * 0.39, 83, 340);
+    return { velocidade, fundo: lado * 0.75, gravidade: velocidade * 1.25 };
+}
+
 export function sementeDaSessao() {
     return globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
 }
@@ -63,6 +70,10 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         cabeca: 0,
         pescoco: 0,
         corpo: 0,
+        varredura: 0,
+        assimetria: 0,
+        esforco: 0,
+        arredondando: false,
         fase: aleatorio() * Math.PI * 2,
         pouso: origem,
         estado: 'repouso',
@@ -90,6 +101,15 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
     let frequenciaAlvo = frequencia;
     let renovarMapa = 23;
     const ar = aleatorio() * 20;
+    // três eixos: x e y da tela (y para baixo) e a profundidade z, da página (0) na direção de quem olha
+    const especifica = { x: 0, y: 0, z: 0 };
+    const fuga = { x: 0, y: 0 };
+    const cursorVel = { x: 0, y: 0 };
+    let cursorAntes = null;
+    let sustoAte = -10;
+    let circulo = null;
+    let profundidade = 0.22 + aleatorio() * 0.34;
+    let amplitude = 0;
 
     function trocar(estado) {
         if (corpo.estado === estado) return;
@@ -167,6 +187,23 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         return false;
     }
 
+    // térmica: o grou gira na profundidade e sobe devagar, como quem aproveita o ar quente
+    function iniciarCirculo(ambiente) {
+        const { velocidade, fundo } = escalaDoVoo(ambiente);
+        const raio = Math.min(ambiente.largura * 0.2, fundo * 0.42, velocidade * 0.95);
+        const margem = raio + ambiente.raio * 1.5;
+        if (ambiente.largura < margem * 2.2) return;
+        const sentido = aleatorio() < 0.5 ? 1 : -1;
+        circulo = {
+            x: limitar(corpo.x + sentido * raio * 0.5, margem, ambiente.largura - margem),
+            y: corpo.y,
+            z: raio + fundo * 0.05,
+            raio,
+            sentido,
+            ate: corpo.tempo + 4.5 + aleatorio() * 4.5,
+        };
+    }
+
     function utilidade(ambiente, cursor) {
         const ts = corpo.tempo;
         const noChao = corpo.estado === 'repouso';
@@ -217,6 +254,15 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
                 ['subir', 0.23 + interno.energia * 0.4 - corpo.z * 0.24],
                 ['descer', 0.31 + corpo.z * 0.25 + interno.cansaco * 0.15],
                 ['mudar direção', 0.22 + interno.explorar * 0.42 + idade * 0.013],
+                [
+                    'circular',
+                    circulo
+                        ? 0.5
+                        : 0.12 +
+                          interno.energia * 0.2 +
+                          (1 - interno.cansaco) * 0.14 +
+                          interno.temperamento * 0.12,
+                ],
                 ['investigar', 0.33 + interno.interesse * 0.39],
                 ['reagir', perto && ts > cursorAte ? 0.5 + (1 - interno.confianca) * 0.43 : -1],
                 [
@@ -226,6 +272,10 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
                         : 0.1 + interno.descanso * 0.55 + interno.cansaco * 0.25 + idade * 0.087,
                 ],
             ]);
+            if (corpo.acao === 'circular' && !circulo) iniciarCirculo(ambiente);
+            if (corpo.acao !== 'circular') circulo = null;
+            if (corpo.acao === 'explorar' || corpo.acao === 'mudar direção')
+                profundidade = 0.12 + aleatorio() * 0.55;
             if (corpo.acao === 'pousar' && escolherDestino(ambiente, true)) trocar('aproximando');
             else if (ts - desde > 0.85) {
                 if (corpo.acao === 'planar') trocar('planando');
@@ -251,6 +301,51 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         }
         frequenciaAlvo = 1.65 + aleatorio() * 0.95 + interno.energia * 1.1;
         proxima = ts + 0.45 + aleatorio() * 0.65;
+    }
+
+    // a sustentação aponta como a força específica (aceleração menos gravidade): dela saem rolagem e arfagem
+    function orientar(ax, ay, az, { velocidade, gravidade, final, chegada, restante, raio, dt }) {
+        const filtro = 1 - Math.exp(-dt / 0.2);
+        especifica.x += (ax - especifica.x) * filtro;
+        especifica.y += (gravidade - ay - especifica.y) * filtro;
+        especifica.z += (az - especifica.z) * filtro;
+        const v = Math.hypot(corpo.vx, corpo.vy, corpo.vz);
+        if (v < 6) return;
+        // mundo: x à direita, y para cima, z para quem olha
+        const fX = corpo.vx / v;
+        const fY = -corpo.vy / v;
+        const fZ = corpo.vz / v;
+        let rumo = Math.hypot(fX, fZ) > 0.2 ? Math.atan2(fZ, fX) : corpo.rumo;
+        if (chegada && Number.isFinite(destino?.rumo))
+            rumo += angulo(destino.rumo - rumo) * (1 - suave(restante / (raio * 2.7)));
+        corpo.rumo = angulo(corpo.rumo + limitar(angulo(rumo - corpo.rumo), -dt * 4.2, dt * 4.2));
+        // devagar o peito sobe para sustentar; no arredondamento sobe muito, como freio
+        const lenta = limitar(1 - v / velocidade, 0, 1);
+        const peito = Math.asin(limitar(fY, -1, 1)) * 0.8 + 0.05 + lenta * 0.35 + (final ? 0.4 : 0);
+        const teto = final ? 1.1 : 0.9;
+        corpo.arfagem += limitar(-limitar(peito, -0.85, teto) - corpo.arfagem, -dt * 3, dt * 3);
+        const { x: sX, y: sY, z: sZ } = especifica;
+        const sf = sX * fX + sY * fY + sZ * fZ;
+        const uX = sX - sf * fX;
+        const uY = sY - sf * fY;
+        const uZ = sZ - sf * fZ;
+        // referência sem rolagem: o "para cima" do mundo tirado da direção do corpo
+        const lX = -fY * fX;
+        const lY = 1 - fY * fY;
+        const lZ = -fY * fZ;
+        const rX = fY * lZ - fZ * lY;
+        const rY = fZ * lX - fX * lZ;
+        const rZ = fX * lY - fY * lX;
+        // mergulho forçado deixaria a sustentação para baixo e a conta viraria o grou de costas: o piso segura
+        const rolagem = Math.atan2(
+            uX * rX + uY * rY + uZ * rZ,
+            Math.max(uX * lX + uY * lY + uZ * lZ, gravidade * 0.45 * Math.hypot(lX, lY, lZ)),
+        );
+        corpo.inclinacao += limitar(
+            limitar(rolagem, -0.98, 0.98) - corpo.inclinacao,
+            -dt * 3.2,
+            dt * 3.2,
+        );
     }
 
     function navegar(ambiente, dt, voltar) {
@@ -288,7 +383,7 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             }
         }
         if (
-            (!destino || (!pertoDePousar && distancia(corpo, destino) < ambiente.raio * 0.85)) &&
+            (!destino || (!pertoDePousar && distancia(corpo, destino) < ambiente.raio * 1.8)) &&
             corpo.tempo >= descuido
         ) {
             escolherDestino(ambiente, pertoDePousar);
@@ -298,25 +393,81 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             pertoDePousar && indice >= percurso.length - 1
                 ? destino
                 : (percurso[indice] ?? destino);
-        if (alvo && indice < percurso.length - 1 && distancia(corpo, alvo) < ambiente.raio * 0.75) {
+        if (alvo && indice < percurso.length - 1 && distancia(corpo, alvo) < ambiente.raio * 1.6) {
             indice += 1;
             alvo = percurso[indice];
         }
+        const { velocidade, fundo, gravidade } = escalaDoVoo(ambiente);
         const dx = (alvo?.x ?? corpo.x) - corpo.x;
         const dy = (alvo?.y ?? corpo.y) - corpo.y;
         const restante = Math.hypot(dx, dy);
-        const velocidade = limitar(Math.min(ambiente.largura, ambiente.altura) * 0.39, 83, 340);
-        const acelerando =
-            corpo.acao === 'acelerar' ? 1.25 : corpo.acao === 'desacelerar' ? 0.7 : 1;
-        const chegada = pertoDePousar && indice >= percurso.length - 1;
-        const desejada = Math.min(
-            velocidade * (voltar ? 1.75 : acelerando),
-            Math.sqrt(2 * velocidade * 2.8 * restante) * (chegada ? 0.48 : 1),
-        );
         const inv = 1 / Math.max(1, restante);
-        const desvio =
-            Math.sin(corpo.tempo * 1.75 + ar) + Math.sin(corpo.tempo * 0.61 + ar * 1.7) * 0.5;
-        const passeio = chegada ? 0 : desvio * velocidade * 0.11;
+        const chegada = pertoDePousar && indice >= percurso.length - 1;
+        const final = chegada && restante < ambiente.raio * 3.4;
+        const decolando = corpo.estado === 'decolando';
+        corpo.arredondando = final;
+        if (circulo && (voltar || pertoDePousar || corpo.tempo > circulo.ate)) circulo = null;
+        const ritmo = voltar
+            ? 1.6
+            : corpo.acao === 'acelerar'
+              ? 1.25
+              : corpo.acao === 'desacelerar'
+                ? 0.78
+                : 1;
+        const desejada = chegada
+            ? Math.min(velocidade * ritmo, Math.sqrt(2 * velocidade * 2.8 * restante) * 0.48)
+            : velocidade * ritmo;
+        // subir e descer mudam a trajetória de verdade; planar é descer devagar trocando altura por velocidade
+        const vertical =
+            chegada || voltar
+                ? 0
+                : corpo.acao === 'subir'
+                  ? -0.34
+                  : corpo.acao === 'descer'
+                    ? 0.28
+                    : corpo.estado === 'planando'
+                      ? 0.2
+                      : 0;
+        let vdx = dx * inv * desejada;
+        let vdy = dy * inv * desejada + vertical * velocidade;
+        const pz = corpo.z * fundo;
+        const zAlvo =
+            chegada || voltar
+                ? 0
+                : limitar(profundidade + 0.16 * Math.sin(corpo.tempo * 0.31 + ar), 0.04, 0.9);
+        let vdz = limitar(
+            (zAlvo * fundo - pz) * (final ? 5 : chegada ? 2 : 0.9),
+            -velocidade * 0.8,
+            velocidade * 0.8,
+        );
+        // grou não sobe de elevador: passou de 45° a subida ganha componente lateral e vira zigue-zague
+        const lateral = Math.hypot(vdx, vdz);
+        if (!final && !decolando && restante > ambiente.raio * 2.5 && -vdy > lateral) {
+            const atual = Math.hypot(corpo.vx, corpo.vz);
+            const [hx, hz] =
+                atual > 8 ? [corpo.vx / atual, corpo.vz / atual] : [Math.sign(dx) || 1, 0];
+            const falta = -vdy - lateral;
+            vdx += hx * falta;
+            vdz += hz * falta;
+        }
+        if (circulo) {
+            const rx = corpo.x - circulo.x;
+            const rz = pz - circulo.z;
+            const r = Math.hypot(rx, rz) || 1;
+            const ajuste = limitar((circulo.raio - r) / circulo.raio, -1, 1) * 1.4;
+            const giro = velocidade * 0.82;
+            vdx = ((-rz / r) * circulo.sentido + (rx / r) * ajuste) * giro;
+            vdz = ((rx / r) * circulo.sentido + (rz / r) * ajuste) * giro;
+            circulo.y = Math.max(
+                (ambiente.topo ?? 0) + ambiente.raio * 3,
+                circulo.y - velocidade * 0.06 * dt,
+            );
+            vdy = limitar((circulo.y - corpo.y) * 1.2, -velocidade * 0.4, velocidade * 0.4);
+        }
+        if (corpo.tempo < sustoAte) {
+            vdx += fuga.x * velocidade * 1.2;
+            vdy += fuga.y * velocidade * 1.2 - velocidade * 0.45;
+        }
         // O pé pode alcançar o apoio sem que o campo de desvio o expulse na última batida.
         const apoioFinal = chegada && restante < ambiente.raio * 2.3 ? destino : voltar;
         ambiente.evitar(corpo.x, corpo.y, corpo.vx, corpo.vy, forca, apoioFinal);
@@ -324,50 +475,94 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             lembrar(memoria.obstaculos, forca.id, 16);
             interno.confianca = limitar(interno.confianca - 0.015);
         }
-        const ativo = corpo.estado !== 'planando';
-        const padrao = corpo.acao === 'subir' ? -16 : corpo.acao === 'descer' ? 15 : 0;
-        const ax = (dx * inv * desejada - dy * inv * passeio - corpo.vx) * 3.8 + forca.x;
-        const gravidade = 130;
-        const velocidadeVertical =
-            dy * inv * desejada + dx * inv * passeio + (chegada ? 0 : padrao);
-        const sustentacao = limitar(
-            gravidade + (corpo.vy - velocidadeVertical) * 4.1,
-            -velocidade * 3,
-            velocidade * 4,
-        );
-        const ay = gravidade - sustentacao + forca.y;
-        const corrente = chegada ? 0 : Math.sin(corpo.tempo * 2.2 + ar) * (ativo ? 11 : 22);
-        const resistencia = Math.exp(-dt * (chegada ? 0.64 : 0.15));
-        corpo.vx = limitar(
-            (corpo.vx + limitar(ax, -850, 850) * dt) * resistencia,
-            -velocidade * 1.9,
-            velocidade * 1.9,
-        );
-        corpo.vy = limitar(
-            (corpo.vy + limitar(ay + corrente, -850, 850) * dt) * resistencia,
-            -velocidade * 1.8,
-            velocidade * 1.8,
-        );
+        const v = Math.hypot(corpo.vx, corpo.vy, corpo.vz);
+        const fx = v > 1 ? corpo.vx / v : Math.cos(corpo.rumo);
+        const fy = v > 1 ? corpo.vy / v : 0;
+        const fz = v > 1 ? corpo.vz / v : Math.sin(corpo.rumo);
+        const rajada = chegada ? 0 : velocidade * 0.16;
+        const ganho = final ? 6.5 : decolando ? 3.4 : 1.8;
+        let ax =
+            (vdx - corpo.vx) * ganho + forca.x + Math.sin(corpo.tempo * 1.3 + ar) * rajada * 0.5;
+        let ay =
+            (vdy - corpo.vy) * ganho + forca.y + Math.sin(corpo.tempo * 2.1 + ar * 1.7) * rajada;
+        let az = (vdz - corpo.vz) * ganho;
+        let esforcoAlvo = final ? 0.85 : 1;
+        if (!final && !decolando) {
+            // envelope de voo: a curva vem da sustentação inclinada, limitada; a velocidade, da batida e da gravidade
+            const at = ax * fx + ay * fy + az * fz;
+            let nx = ax - at * fx;
+            let ny = ay - at * fy;
+            let nz = az - at * fz;
+            const desejo = Math.hypot(vdx, vdy, vdz);
+            const contra = desejo > 1 ? (vdx * fx + vdy * fy + vdz * fz) / desejo : 1;
+            if (contra < -0.1) {
+                // meia-volta: o grou não para no ar, faz o arco inclinado passando pela profundidade
+                const lado = pz < fundo * 0.5 ? 1 : -1;
+                const hx = -fx * fz;
+                const hy = -fy * fz;
+                const hz = 1 - fz * fz;
+                const h = Math.hypot(hx, hy, hz) || 1;
+                const peso = gravidade * 1.6 * -contra * lado;
+                nx += (hx / h) * peso;
+                ny += (hy / h) * peso;
+                nz += (hz / h) * peso;
+            }
+            const limite = gravidade * 1.35;
+            const n = Math.hypot(nx, ny, nz);
+            if (n > limite) {
+                nx *= limite / n;
+                ny *= limite / n;
+                nz *= limite / n;
+            }
+            const arrasto = gravidade * 0.28 * (v / velocidade) ** 2;
+            // subir custa velocidade e mergulhar devolve (y da tela cresce para baixo)
+            const peso = gravidade * fy * 0.85;
+            const empuxoMax = gravidade * (voltar ? 1.5 : 1.08);
+            const pedido = at + arrasto - peso;
+            const empuxo = limitar(pedido, 0, empuxoMax);
+            const freio = limitar(-pedido, 0, gravidade * (chegada ? 1.2 : 0.3));
+            const tangencial = empuxo - freio - arrasto + peso;
+            esforcoAlvo = empuxo / empuxoMax;
+            ax = tangencial * fx + nx + forca.x * 0.5;
+            ay = tangencial * fy + ny + forca.y * 0.5;
+            az = tangencial * fz + nz;
+        }
+        corpo.esforco = mistura(corpo.esforco, esforcoAlvo, dt * 4);
+        corpo.vx += limitar(ax, -1600, 1600) * dt;
+        corpo.vy += limitar(ay, -1600, 1600) * dt;
+        corpo.vz += limitar(az, -1600, 1600) * dt;
+        const veloc = Math.hypot(corpo.vx, corpo.vy, corpo.vz);
+        // abaixo do mínimo a asa perde sustentação: só no pouso e na decolagem o grou anda devagar
+        const minimo = chegada || decolando ? 0 : velocidade * 0.42;
+        const maximo = velocidade * (voltar ? 1.9 : 1.75);
+        const ajusteVel =
+            veloc > maximo ? maximo / veloc : veloc < minimo && veloc > 0.01 ? minimo / veloc : 1;
+        corpo.vx *= ajusteVel;
+        corpo.vy *= ajusteVel;
+        corpo.vz *= ajusteVel;
         corpo.x += corpo.vx * dt;
         corpo.y += corpo.vy * dt;
-        const z = chegada ? Math.min(0.2, restante / 360) : 0.44 + 0.17 * desvio;
-        corpo.vz = (corpo.vz + (z - corpo.z) * dt * 9) * Math.exp(-dt * 3.6);
-        corpo.z = limitar(corpo.z + corpo.vz * dt, 0, 1);
-        const velocidadeAtual = Math.hypot(corpo.vx, corpo.vy);
-        if (velocidadeAtual > 12 || chegada) {
-            let frente = velocidadeAtual < 6 ? corpo.rumo : Math.atan2(corpo.vy * 0.38, corpo.vx);
-            if (chegada && Number.isFinite(destino?.rumo))
-                frente +=
-                    angulo(destino.rumo - frente) * (1 - suave(restante / (ambiente.raio * 2.7)));
-            const curva = angulo(frente - corpo.rumo);
-            corpo.rumo = angulo(corpo.rumo + limitar(curva * 4, -3.5, 3.5) * dt);
-            corpo.inclinacao = mistura(
-                corpo.inclinacao,
-                limitar(curva * 0.5, -0.62, 0.62),
-                dt * 4.4,
-            );
+        let novoZ = pz + corpo.vz * dt;
+        if (novoZ < 0) {
+            novoZ = 0;
+            corpo.vz = Math.max(0, corpo.vz);
+        } else if (novoZ > fundo) {
+            novoZ = fundo;
+            corpo.vz = Math.min(0, corpo.vz);
         }
-        corpo.arfagem = mistura(corpo.arfagem, limitar(corpo.vy / 250, -0.48, 0.39), dt * 4.3);
+        // o apoio é rente à página: no arredondamento a profundidade some antes do pé tocar
+        if (final) novoZ *= 1 - dt * 6;
+        corpo.z = novoZ / fundo;
+        orientar(ax, ay, az, {
+            velocidade,
+            gravidade,
+            final,
+            chegada,
+            restante,
+            raio: ambiente.raio,
+            dt,
+        });
+        const velocidadeAtual = Math.hypot(corpo.vx, corpo.vy);
 
         if (
             chegada &&
@@ -397,6 +592,48 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         }
     }
 
+    // reflexo antes de qualquer decisão: ponteiro vindo rápido assusta; perto e calmo, o grou olha para ele
+    function reflexo(ambiente, cursor, voltar, noChao) {
+        if (!cursor) {
+            cursorAntes = null;
+            return;
+        }
+        if (cursorAntes) {
+            cursorVel.x += ((cursor.x - cursorAntes.x) / passo - cursorVel.x) * 0.25;
+            cursorVel.y += ((cursor.y - cursorAntes.y) / passo - cursorVel.y) * 0.25;
+        }
+        cursorAntes = { x: cursor.x, y: cursor.y };
+        const dx = corpo.x - cursor.x;
+        const dy = corpo.y - cursor.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const vindo = (cursorVel.x * dx + cursorVel.y * dy) / d;
+        if (
+            !voltar &&
+            d < ambiente.raio * 5 &&
+            vindo > ambiente.raio * 22 &&
+            corpo.tempo > sustoAte + 1.5
+        ) {
+            sustoAte = corpo.tempo + 0.75;
+            fuga.x = dx / d;
+            fuga.y = dy / d;
+            circulo = null;
+            interno.confianca = limitar(interno.confianca - 0.06);
+            if (escolherDestino(ambiente, false, cursor) && noChao) {
+                const { velocidade } = escalaDoVoo(ambiente);
+                inicio = corpo.pouso ?? { x: corpo.x, y: corpo.y };
+                corpo.vx = fuga.x * velocidade * 0.45;
+                corpo.vy = -velocidade * 0.6;
+                corpo.vz = velocidade * 0.15;
+                corpo.pouso = null;
+                trocar('decolando');
+            }
+            return;
+        }
+        // atenção: com o ponteiro por perto e parado, a cabeça vira para quem está olhando
+        if (d < ambiente.raio * 7 && Math.hypot(cursorVel.x, cursorVel.y) < ambiente.raio * 8)
+            alvoCabeca = -0.55 * Math.sign(Math.cos(corpo.rumo) || 1);
+    }
+
     function executar(ambiente, cursor, voltar) {
         corpo.tempo += passo;
         const noChao = corpo.estado === 'repouso' || corpo.estado === 'preparando';
@@ -423,6 +660,7 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             memoria.regioes[area] = Math.min(600, memoria.regioes[area] + 1);
             registrar = corpo.tempo + 0.66;
         }
+        reflexo(ambiente, cursor, voltar, noChao);
         if (!voltar && corpo.tempo >= proxima) utilidade(ambiente, cursor);
         const apoio = corpo.pouso && ambiente.apoio(corpo.pouso.id);
         const idade = corpo.tempo - desde;
@@ -440,36 +678,82 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             corpo.inclinacao *= 0.94;
             corpo.arfagem *= 0.93;
             if (corpo.estado === 'preparando' && idade > 0.42 + interno.temperamento * 0.43) {
-                corpo.vx = (destino.x > inicio.x ? 1 : -1) * 18;
-                corpo.vy = -ambiente.raio * 1.6;
-                corpo.vz = 0.16;
+                // o salto: pernas empurram para cima e para o lado do destino, a primeira batida faz o resto
+                const { velocidade } = escalaDoVoo(ambiente);
+                corpo.vx = (destino.x > inicio.x ? 1 : -1) * velocidade * 0.2;
+                corpo.vy = -velocidade * 0.55;
+                corpo.vz = velocidade * 0.08;
                 corpo.pouso = null;
                 trocar('decolando');
             }
         }
         if (corpo.estado === 'decolando' && idade > 0.83) trocar('voando');
-        frequencia += (frequenciaAlvo - frequencia) * passo * 3.5;
-        corpo.fase = (corpo.fase + passo * Math.PI * 2 * frequencia) % (Math.PI * 2);
         const n = corpo.tempo;
         const vigia = Math.sin(n * 1.83 + ar) * 0.022 + Math.sin(n * 0.54) * 0.034;
         const corrida = corpo.estado === 'preparando' ? suave(idade * 1.5) : 0;
-        const planar = corpo.estado === 'planando';
-        const aterrissa = corpo.estado === 'aproximando' || corpo.estado === 'recolhendo';
-        const intensidade = emVoo ? (planar ? 0.12 : aterrissa ? 0.49 : 0.91) : 0.055;
-        const batida = Math.sin(corpo.fase) * intensidade;
+        const decolando = corpo.estado === 'decolando';
+        const arredonda = emVoo && corpo.arredondando;
+        // a física diz quanto a asa precisa empurrar: vira amplitude e frequência; sem pedido, o grou plana
+        const planar =
+            emVoo &&
+            !decolando &&
+            !arredonda &&
+            (corpo.estado === 'planando' || corpo.esforco < 0.16);
+        const mergulho = emVoo ? limitar((corpo.arfagem - 0.3) * 2) : 0;
+        const amplitudeAlvo = !emVoo
+            ? 0
+            : decolando
+              ? 1.05
+              : arredonda
+                ? 0.82
+                : planar
+                  ? 0.03
+                  : 0.3 + corpo.esforco * 0.72;
+        amplitude += (amplitudeAlvo - amplitude) * passo * (amplitudeAlvo > amplitude ? 5 : 2.2);
+        const ritmo = decolando ? 1.3 : arredonda ? 1.45 : 0.8 + corpo.esforco * 0.45;
+        frequencia += (frequenciaAlvo * ritmo - frequencia) * passo * 3.5;
+        corpo.fase =
+            (corpo.fase + passo * Math.PI * 2 * frequencia * (planar ? 0.3 : 1)) % (Math.PI * 2);
+        // descida rápida e subida mais lenta; na volta a mão da asa dobra para cortar o ar
+        const p = corpo.fase / (Math.PI * 2);
+        const descida = p < 0.42;
+        const curso = descida
+            ? Math.cos((Math.PI * p) / 0.42)
+            : -Math.cos((Math.PI * (p - 0.42)) / 0.58);
+        const recolhe = descida ? 0 : Math.sin((Math.PI * (p - 0.42)) / 0.58);
+        const base = emVoo
+            ? (planar ? -0.56 : -0.64) + (arredonda ? 0.32 : 0) - mergulho * 0.2
+            : -0.36 + corrida * 0.68;
         corpo.asa = mistura(
             corpo.asa,
-            emVoo ? 0.18 + batida : -0.36 + batida + corrida * 0.68,
-            passo * 12,
+            base + curso * (emVoo ? amplitude : 0.055 * Math.sin(corpo.fase)),
+            passo * 14,
         );
         corpo.ponta = mistura(
             corpo.ponta,
-            Math.sin(corpo.fase - 1.05) * intensidade * 0.39,
-            passo * 9,
+            emVoo
+                ? -0.31 + amplitude * (recolhe * 0.62 - (descida ? 0.1 : 0)) + mergulho * 0.55
+                : Math.sin(corpo.fase - 1.05) * 0.02,
+            passo * 12,
         );
+        corpo.varredura = mistura(
+            corpo.varredura,
+            emVoo
+                ? amplitude * (descida ? 0.16 : -0.12) - mergulho * 0.45 + (arredonda ? 0.34 : 0)
+                : 0,
+            passo * 8,
+        );
+        corpo.assimetria = mistura(
+            corpo.assimetria,
+            emVoo ? -corpo.inclinacao * 0.16 : 0,
+            passo * 6,
+        );
+        // cauda é leme e freio: abaixa no arredondamento, torce junto com a rolagem
         corpo.cauda = mistura(
             corpo.cauda,
-            -corpo.arfagem * 0.75 - corpo.inclinacao * 0.27 + vigia * 1.8,
+            emVoo
+                ? corpo.arfagem * 0.45 - (arredonda ? 0.42 : 0) + vigia * 0.5
+                : -corpo.arfagem * 0.75 - corpo.inclinacao * 0.27 + vigia * 1.8,
             passo * 6,
         );
         corpo.cabeca = mistura(
@@ -477,13 +761,18 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             alvoCabeca + vigia - corpo.inclinacao * 0.33,
             passo * 4,
         );
+        // grou voa com o pescoço esticado para a frente; a cabeça compensa o peito para manter o olhar
         corpo.pescoco = mistura(
             corpo.pescoco,
-            -corpo.arfagem * 0.37 + vigia - corrida * 0.14,
+            emVoo
+                ? 0.95 - corpo.arfagem * 0.4 - (arredonda ? 0.3 : 0) + vigia * 0.3
+                : -corpo.arfagem * 0.37 + vigia - corrida * 0.14,
             passo * 5,
         );
         corpo.impacto *= 0.9;
-        corpo.corpo = vigia * 0.3 + corrida * 0.13 + corpo.impacto;
+        corpo.corpo = emVoo
+            ? 0.03 * amplitude * curso
+            : vigia * 0.3 + corrida * 0.13 + corpo.impacto;
     }
 
     const anterior = { ...corpo };
@@ -500,6 +789,8 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         'cabeca',
         'pescoco',
         'corpo',
+        'varredura',
+        'assimetria',
     ];
     const copiarCanais = (de, para) => {
         for (const canal of canais) para[canal] = de[canal];

@@ -132,7 +132,8 @@ export function criarRenderizadorPassaro(canvas) {
     if (!limitado) adicionarFibra(papel);
 
     const escultura = new Group();
-    escultura.rotation.order = 'YXZ';
+    // guinada, arfagem e rolagem nessa ordem: a rolagem gira em torno do eixo do próprio corpo
+    escultura.rotation.order = 'YZX';
     const ossos = new Map();
     const recursos = [];
     for (const peca of modelo) {
@@ -201,35 +202,33 @@ export function criarRenderizadorPassaro(canvas) {
                 canvas.style.width = `${base}px`;
                 canvas.style.height = `${base}px`;
             }
-            const alturaAparente = largura * (0.112 - pose.z * 0.062);
-            canvas.style.transform = `translate(${pose.x - lado / 2}px,${pose.y - lado / 2 + alturaAparente}px) scale(${lado / tamanho})`;
-            escultura.rotation.set(
-                pose.inclinacao * 0.68 + 0.04,
-                pose.rumo * 0.92,
-                -pose.arfagem * 0.75,
-                'YXZ',
-            );
-            lider.position.y = -pose.corpo + pose.z * 0.09;
+            canvas.style.transform = `translate(${pose.x - lado / 2}px,${pose.y - lado / 2 + largura * 0.112}px) scale(${lado / tamanho})`;
+            escultura.rotation.set(pose.inclinacao, -pose.rumo, -pose.arfagem, 'YZX');
+            lider.position.y = -pose.corpo;
             pescoco.rotation.z = -pose.pescoco;
             pescoco.rotation.y = pose.cabeca * 0.29;
+            // a cabeça segura o horizonte: desfaz parte da rolagem e da arfagem do corpo
             cabeca.rotation.y = pose.cabeca * 0.82;
-            cabeca.rotation.z = pose.pescoco * 0.45;
+            cabeca.rotation.z = pose.pescoco * 0.45 + pose.arfagem * 0.35;
+            cabeca.rotation.x = -pose.inclinacao * 0.7;
             cauda.rotation.z = -pose.cauda;
             cauda.rotation.y = pose.inclinacao * 0.35;
+            cauda.rotation.x = pose.inclinacao * 0.4;
             for (let i = 0; i < asas.length; i += 1) {
                 const { raiz, ponta } = asas[i];
                 const sinal = i === 0 ? 1 : -1;
-                raiz.rotation.x = -sinal * (0.7 + pose.asa) - pose.inclinacao * 0.24;
-                raiz.rotation.y = sinal * (0.07 + pose.arfagem * 0.13);
+                raiz.rotation.x = -sinal * (0.7 + pose.asa + sinal * (pose.assimetria ?? 0));
+                raiz.rotation.y = sinal * (0.07 + (pose.varredura ?? 0));
                 ponta.rotation.x = sinal * (0.31 + pose.ponta);
-                ponta.rotation.y = sinal * pose.cauda * 0.23;
+                ponta.rotation.y = sinal * (pose.varredura ?? 0) * 0.5;
             }
-            const ligado = Boolean(pose.pouso) || pose.estado === 'aproximando';
-            const luz = (1 - pose.z) ** 2;
-            sombra.position.set(0.12, -0.216 - pose.z * 0.22, 0);
-            sombra.scale.set(1.6 + pose.z * 0.55, 0.82 + pose.z * 0.4, 1);
-            sombraMaterial.uniforms.densidade.value = luz * (ligado ? 0.26 : 0.086);
-            sombraRealMaterial.opacity = luz * (ligado ? 0.24 : 0.03);
+            // no apoio a sombra é de contato; no ar quem faz sombra é a camada, na própria página
+            const ligado = Boolean(pose.pouso) || pose.arredondando;
+            const luz = ligado ? (1 - pose.z) ** 2 : 0;
+            sombra.position.set(0.12, -0.216, 0);
+            sombra.scale.set(1.6, 0.82, 1);
+            sombraMaterial.uniforms.densidade.value = luz * 0.26;
+            sombraRealMaterial.opacity = luz * 0.24;
             renderer.render(cena, camera);
             desenhos += 1;
             return true;

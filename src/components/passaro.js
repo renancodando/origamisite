@@ -238,7 +238,25 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     const canvas = document.createElement('canvas');
     canvas.className = 'passaro-gpu';
     canvas.hidden = true;
+    // sombra do voo na página: a luz vem do alto à esquerda, então quanto mais longe da página, mais ela escorrega e esfuma
+    const sombraNaPagina = document.createElement('div');
+    sombraNaPagina.className = 'passaro-sombra';
+    camada.prepend(sombraNaPagina);
     camada.append(canvas);
+
+    function pintarSombra(corpo, largura, voltando) {
+        if (corpo.pouso || voltando) {
+            sombraNaPagina.style.opacity = '0';
+            return;
+        }
+        const longe = corpo.z;
+        const ex = largura * (0.9 + 0.35 * Math.abs(Math.cos(corpo.rumo))) * (1 + longe * 0.7);
+        const ey = largura * (0.3 + 0.3 * Math.abs(Math.sin(corpo.inclinacao))) * (1 + longe * 0.7);
+        const x = corpo.x + largura * (0.12 + longe * 1.1);
+        const y = corpo.y + largura * (0.5 + longe * 1.5);
+        sombraNaPagina.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(ex / 100).toFixed(3)},${(ey / 100).toFixed(3)})`;
+        sombraNaPagina.style.opacity = (0.34 * (1 - longe * 0.65)).toFixed(3);
+    }
 
     function carregar3D() {
         if (moduloSolicitado) return;
@@ -464,9 +482,11 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
             const folha =
                 corpo.pouso?.id === 'inicio-grou' ? corpo.pouso.largura : ambiente.tamanho;
             larguraVoo += (folha - larguraVoo) * 0.12;
-            const largura = larguraVoo * (1 + corpo.z * 0.14);
+            // perto de quem olha o grou cresce; rente à página volta ao tamanho do papel
+            const largura = larguraVoo * (1 + corpo.z * 0.55);
             const chao = corpo.pouso ?? { x: corpo.x, y: corpo.y + largura * 0.64 };
-            const risco = ambiente.oclusao(corpo.x, corpo.y, largura * 0.65);
+            // só rente à página ele passa atrás do texto; mais perto de quem olha, está na frente de tudo
+            const risco = corpo.z < 0.45 && ambiente.oclusao(corpo.x, corpo.y, largura * 0.65);
             camada.style.clipPath = risco ? 'url(#passaro-espaco-livre)' : '';
             svg.dataset.autonomo = String(!voltando);
             const ancoraId = corpo.pouso?.id ?? contexto.frame.from;
@@ -479,12 +499,13 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
                 nascer: voltando ? Math.min(1, Math.max(contexto.uForma, 0.38 + q * 0.62)) : 1,
                 asa: corpo.asa * 0.84,
                 rumo: corpo.rumo,
-                arfagem: corpo.arfagem + corpo.inclinacao * 0.28,
+                arfagem: corpo.arfagem,
                 chao: { x: chao.x, y: chao.superficie ?? chao.y, largura, rumo: corpo.rumo },
                 pousado: corpo.pouso ? 1 : 0,
                 etapa: corpo.estado,
                 ancora: ancoraId === 'inicio-grou' ? 'inicio' : ancoraId,
             };
+            pintarSombra(corpo, largura, voltando);
             if (voltando && (agora - retornar > 190 || estado.nascer < 0.85)) esconder3D();
             const mix = voltando
                 ? primeiroQuadroGPU
@@ -548,6 +569,13 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         let x = (ponto[0] - PE[0]) * escala;
         let y = (ponto[1] - PE[1]) * escala;
         let z = ponto[2] * escala;
+        // rolagem em torno do eixo do corpo antes da arfagem e da guinada
+        const rolagem = sombra ? 0 : (estado.inclinacao ?? 0);
+        if (rolagem) {
+            const ci = Math.cos(rolagem);
+            const si = Math.sin(rolagem);
+            [y, z] = [y * ci + z * si, -y * si + z * ci];
+        }
         const arfagem = sombra ? 0 : estado.arfagem;
         const ca = Math.cos(arfagem);
         const sa = Math.sin(arfagem);

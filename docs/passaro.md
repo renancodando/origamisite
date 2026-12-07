@@ -60,6 +60,42 @@ O recorte da camada protege textos e controles na passagem atrás deles,
 inclusive durante saltos de rolagem. A camada decorativa deixa os eventos
 de ponteiro passarem para o site.
 
+## Física do voo
+
+O voo acontece em três eixos: `x` e `y` da tela e a profundidade `z`, de 0
+(plano da página) a 1 (perto de quem olha). Velocidade de cruzeiro, fundo e
+gravidade escalam com o menor lado da viewport, então o grou mantém o mesmo
+jeito de voar no celular e no monitor largo.
+
+- **Envelope.** A aceleração é decomposta em tangencial e normal. A curva
+  aceita no máximo 1,35 g de carga. O empuxo vai a 1,08 g (1,5 g voltando
+  para a dobra). Há arrasto quadrático e troca de energia com a gravidade:
+  subir custa velocidade e mergulhar devolve. A velocidade fica entre 0,42 e
+  1,75 da de cruzeiro, menos na decolagem e no pouso. Acima de 45°, a subida
+  ganha componente lateral e vira zigue-zague.
+- **Atitude.** A orientação sai da força específica (aceleração menos
+  gravidade), filtrada em 0,2 s. A inclinação lateral é o ângulo da
+  sustentação em volta da direção de voo, até ±56°, com piso de 0,45 g na
+  vertical para um mergulho não virar o grou de costas. A arfagem soma o
+  ângulo da trajetória, o ângulo de ataque em baixa velocidade e o
+  arredondamento do pouso. O rumo acompanha a velocidade nos três eixos,
+  então as curvas fundas mostram o grou de frente e de costas.
+- **Batida.** A amplitude e a frequência seguem o esforço. A descida da asa
+  dura 42% do ciclo, e na subida a ponta dobra. Com pouco esforço o grou
+  plana de asas abertas. No mergulho as asas encolhem, e a varredura e a
+  assimetria acompanham a curva. O pescoço estica no voo, e a cabeça
+  compensa a rolagem e a arfagem.
+- **Pouso e decolagem.** Perto do apoio, o controle passa para chegada
+  direta, o peito sobe até 63° como freio e as asas abrem para a frente.
+  A decolagem salta para cima e para longe do apoio com batidas cheias.
+- **Reflexos e atenção.** Um cursor que se aproxima rápido assusta: o grou
+  foge ou decola na hora. Parado por perto, o cursor ganha uma virada de
+  cabeça. Uma das ações é circular numa térmica, em volta de um eixo
+  vertical, subindo devagar.
+- **Sombra na página.** Uma elipse desliza para baixo e para a direita com a
+  profundidade, crescendo e esmaecendo. Com o grou perto da tela, o recorte
+  de oclusão atrás de textos e controles é desligado.
+
 Durante uma mudança de viewport, a posição é reprojetada no novo espaço
 e a trajetória é reconsiderada. Ao navegar de volta para a formação,
 a criatura recolhe as asas e retorna à pose determinística. Uma mudança

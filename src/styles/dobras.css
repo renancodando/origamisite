@@ -57,6 +57,23 @@ html.medindo .folha {
     pointer-events: none;
     transform-origin: top left;
 }
+.passaro-sombra {
+    position: absolute;
+    top: -50px;
+    left: -50px;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: radial-gradient(
+        closest-side,
+        rgb(66 50 34 / 0.55),
+        rgb(66 50 34 / 0.18) 55%,
+        transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
 .passaro {
     position: fixed;
     inset: 0;

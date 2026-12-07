@@ -5,6 +5,9 @@ const LUZ = [-0.55 / norma, -0.74 / norma, 0.77 / norma];
 const AMBIENTE = 0.7;
 const REPOUSO = AMBIENTE + (1 - AMBIENTE) * LUZ[2];
 const EPSILON = 1e-4;
+// fechada fica a meio grau do perfil: a caixa nunca zera e o elemento segue localizável e focável
+const FECHADA = 89.5;
+const CONTROLE = 'a, button, summary, [role="button"]';
 
 const janela = (dobra, fase, saida, extra = {}) => ({ dobra, fase, saida, ...extra });
 
@@ -54,11 +57,13 @@ for (let i = 0; i < 4; i += 1) {
 // faces dos capítulos: nascem da folha ao entrar e voltam a ela ao sair
 export const FACES_EM_FLUXO = [
     ['numero', '.chapter-number', 'baixo'],
-    ['titulo', '.chapter-heading', 'baixo', { pele: true }],
-    ['intro', '.chapter-intro > p', 'cima', { pele: true }],
+    ['titulo', '.chapter-heading > h2', 'baixo', { pele: true }],
+    ['subtitulo', '.chapter-heading > p', 'cima', { pele: true }],
+    ['texto', '.chapter-with-scene > div > p:not([class])', 'cima', { pele: true }],
+    ['secao', '.chapter-intro > h3, [data-catalog-list] > h3', 'baixo', { pele: true }],
     ['servico', '.service-sheet', 'alternar'],
     ['marcas', '.service-brands', 'baixo', { pele: true }],
-    ['acao', '.chapter-action, .text-action', 'esquerda'],
+    ['acao', '.chapter-action, .text-action, .store-primary-button', 'esquerda'],
     ['diagnostico', '.accordion-face.diagnosis', 'baixo'],
     ['etapa', '.process-face', 'alternar'],
     ['emblema', '.process-emblem', 'baixo'],
@@ -82,6 +87,7 @@ export const FACES_EM_FLUXO = [
     ['panorama-copia', '.hero-compact .hero-copy > *', 'baixo', { pele: true }],
     ['panorama-beneficio', '.hero-compact .hero-benefits > li', 'direita'],
     ['panorama-arte', '.hero-compact .hero-art', 'baixo', { sensor: true }],
+    ['panorama-rotulo', '.hero-compact .hero-demo-label', 'cima', { pele: true }],
     ['rodape', '.site-footer > *', 'baixo', { pele: true }],
 ];
 
@@ -216,6 +222,7 @@ export function criarFaces(raiz, { heroi }) {
             dobraAtual: '',
             aberta: null,
             forcada: false,
+            controle: elemento.matches(CONTROLE),
         };
         const acima = elemento.parentElement?.closest('[data-face]');
         if (acima) {
@@ -273,7 +280,7 @@ export function criarFaces(raiz, { heroi }) {
             face.el.removeAttribute('data-dobrando');
             return;
         }
-        const graus = 90 * (1 - q);
+        const graus = FECHADA * (1 - q);
         const [px, py] = pivo(face, dobra);
         estilo.transform = `${face.base} translate(${px}px, ${py}px) perspective(${face.perspectiva}px) ${ROTACAO[dobra](graus.toFixed(3))} translate(${-px}px, ${-py}px)`;
         estilo.opacity = q <= 0 ? '0' : '';
@@ -305,7 +312,9 @@ export function criarFaces(raiz, { heroi }) {
         }
         for (let i = faces.length - 1; i >= 0; i -= 1) {
             const face = faces[i];
-            const aberta = face.q >= 1 && face.filhos.every((filho) => filho.aberta);
+            // um controle só aceita toque com todas as partes formadas; um contêiner, assim que ele mesmo forma
+            const aberta =
+                face.q >= 1 && (!face.controle || face.filhos.every((filho) => filho.aberta));
             if (aberta === face.aberta) continue;
             face.aberta = aberta;
             face.el.toggleAttribute('data-aberta', aberta);

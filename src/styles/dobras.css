@@ -113,6 +113,18 @@ html.medindo .folha {
     html.dobras [data-face] {
         transition-property: color, background-color, border-color, outline-color, fill, stroke;
     }
+    /* a aba de papel acompanha o texto; com a coluna inteira virava uma faixa solta na página */
+    html.dobras
+        main
+        :is(
+            .chapter-number,
+            .chapter-heading > :is(h2, p),
+            .chapter-with-scene > div > p,
+            .chapter-intro > h3,
+            [data-catalog-list] > h3
+        ) {
+        width: fit-content;
+    }
 
     @media (max-width: 670px) {
         html.dobras .folha {

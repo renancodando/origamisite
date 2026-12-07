@@ -40,6 +40,7 @@ const fragmentShader = /* glsl */ `
     uniform vec3 uDeep;
     uniform float uRelief;
     uniform float uFibers;
+    uniform float uFormacao;
     varying vec3 vNormal;
     varying vec3 vBarycentric;
     varying vec3 vCrease;
@@ -63,7 +64,7 @@ const fragmentShader = /* glsl */ `
         vec3 normal = normalize(gl_FrontFacing ? vNormal : -vNormal);
         float day = dot(normal, normalize(vec3(-0.55, 0.74, 0.77)));
         float fill = dot(normal, normalize(vec3(0.69, -0.38, 0.63)));
-        float shade = clamp(0.61 + day * 0.31 + vTone * 0.21 + min(0.0, fill) * 0.15, 0.0, 1.0);
+        float shade = clamp(0.61 + day * 0.31 + vTone * 0.21 * uFormacao + min(0.0, fill) * 0.15, 0.0, 1.0);
         vec3 margin = max(fwidth(vBarycentric) * 0.82, vec3(0.0035));
         vec3 lineShape = 1.0 - smoothstep(vec3(0.0), margin, vBarycentric);
         vec3 valley = pow(max(vec3(0.0), 1.0 - vBarycentric * 5.0), vec3(3.0));
@@ -79,7 +80,7 @@ const fragmentShader = /* glsl */ `
         paper = mix(paper, uWarm, max(0.0, fill) * 0.067 * uRelief);
         paper = mix(paper, uCrease, clamp(line * 0.66 + relief * 0.31 + contact * 0.23, 0.0, 0.65) * uRelief);
         vec3 verso = mix(uDeep, uBack, shade * 0.76 + 0.23);
-        vec3 color = gl_FrontFacing ? paper : verso;
+        vec3 color = mix(uFront, gl_FrontFacing ? paper : verso, uFormacao);
         gl_FragColor = vec4(color + vec3(fibers), 1.0);
         #include <colorspace_fragment>
     }
@@ -91,13 +92,14 @@ export function createPaperMaterial(theme, shadows) {
             shadows ? UniformsLib.lights : {},
             {
                 uFront: { value: new Color(theme.paperFront) },
-                uBack: { value: new Color(theme.paperBack ?? theme.primary) },
+                uBack: { value: new Color(theme.paperShadow) },
                 uShadow: { value: new Color(theme.paperShadow) },
                 uCrease: { value: new Color(theme.paperCrease) },
                 uWarm: { value: new Color(theme.warmLight) },
-                uDeep: { value: new Color(theme.primaryDark) },
+                uDeep: { value: new Color(theme.paperCrease) },
                 uRelief: { value: 1 },
                 uFibers: { value: 1 },
+                uFormacao: { value: 0 },
             },
         ]),
         defines: shadows ? { PAPER_SHADOWS: 1 } : {},

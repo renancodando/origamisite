@@ -9,7 +9,7 @@ import {
 } from 'three';
 import { createPaperMaterial } from './material.js';
 import { createRenderGeometry } from './render-geometry.js';
-import { createCreaseHistory, createFoldSolver, createSheet, fillPoseAngles } from './sheet.js';
+import { createCreaseMemory, createFoldSolver, createSheet, fillPoseAngles } from './sheet.js';
 
 export function createPaperEngine(canvas, { theme }) {
     const renderer = new WebGLRenderer({
@@ -27,7 +27,7 @@ export function createPaperEngine(canvas, { theme }) {
     const sheet = createSheet();
     const solver = createFoldSolver(sheet);
     const angles = new Float64Array(sheet.creases.length);
-    const history = createCreaseHistory(sheet);
+    const history = createCreaseMemory(sheet);
     const paper = createPaperMaterial(theme, !software);
     const renderGeometry = createRenderGeometry(sheet);
     const mesh = new Mesh(renderGeometry.geometry, paper);
@@ -84,7 +84,10 @@ export function createPaperEngine(canvas, { theme }) {
             return;
         }
         fillPoseAngles(sheet, pose, angles);
-        renderGeometry.update(solver.solve(angles), angles, history.visit(angles));
+        const entry = pose.from === 'entrada' && pose.to === 'inicio';
+        const memory = options.memoria ?? (entry ? pose.t : pose.from === 'entrada' ? 0 : 1);
+        renderGeometry.update(solver.solve(angles), angles, history.at(memory));
+        paper.uniforms.uFormacao.value = options.formacao ?? 1;
 
         const ratio = width / height;
         const page =

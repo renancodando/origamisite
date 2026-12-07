@@ -317,7 +317,9 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
         const desvio =
             Math.sin(corpo.tempo * 1.75 + ar) + Math.sin(corpo.tempo * 0.61 + ar * 1.7) * 0.5;
         const passeio = chegada ? 0 : desvio * velocidade * 0.11;
-        ambiente.evitar(corpo.x, corpo.y, corpo.vx, corpo.vy, forca, voltar);
+        // O pé pode alcançar o apoio sem que o campo de desvio o expulse na última batida.
+        const apoioFinal = chegada && restante < ambiente.raio * 2.3 ? destino : voltar;
+        ambiente.evitar(corpo.x, corpo.y, corpo.vx, corpo.vy, forca, apoioFinal);
         if (forca.id && !memoria.obstaculos.includes(forca.id)) {
             lembrar(memoria.obstaculos, forca.id, 16);
             interno.confianca = limitar(interno.confianca - 0.015);
@@ -380,6 +382,18 @@ export function criarVoo({ semente = sementeDaSessao(), origem }) {
             if (voltar) corpo.autonomia = false;
             else lembrar(memoria.pousos, destino.id, 10);
             trocar('repouso');
+        }
+        if (
+            !voltar &&
+            corpo.estado === 'aproximando' &&
+            corpo.tempo - desde > 5.5 + (destino ? distancia(corpo, destino) * 0.008 : 0)
+        ) {
+            if (destino) lembrar(memoria.abandonos, destino.id, 12);
+            destino = null;
+            percurso = [];
+            indice = 0;
+            escolherDestino(ambiente);
+            trocar('voando');
         }
     }
 

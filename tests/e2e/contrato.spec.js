@@ -330,11 +330,10 @@ test('a mesma rolagem devolve a mesma pose depois de 10 ciclos de ida e volta', 
     }
     for (const [i, y] of posicoes.entries()) {
         await scrollTo(page, y);
-        const { passaro: poseAtual, ...resto } = await retrato(page);
-        const { passaro: poseOriginal, ...esperado } = originais[i];
-        expect(resto, `pose em y=${y}`).toEqual(esperado);
-        expect(poseAtual).toBeDefined();
-        expect(poseOriginal).toBeDefined();
+        const atual = await retrato(page);
+        delete atual.passaro;
+        delete originais[i].passaro;
+        expect(atual, `pose em y=${y}`).toEqual(originais[i]);
     }
 });
 

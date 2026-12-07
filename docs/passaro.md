@@ -89,3 +89,12 @@ triângulos, chamadas de desenho, contagem de recursos e erros de execução.
 A prova de memória estrutural se refere à capacidade da memória espacial
 e à estabilidade das contagens de DOM e geometria. Um perfil completo do
 heap do navegador exige instrumentação adicional.
+
+## Comparação fora da criatura
+
+Comparei o build com a revisão anterior `94f32f7` no mesmo Chromium,
+com a camada do pássaro ocultada nos dois lados. Foram quatro poses em
+1280 × 720 e quatro em 390 × 844, cobrindo abertura, formação parcial,
+hero aberta e processo. Todos os oito pares foram idênticos pixel a
+pixel. O contrato de jornada também verifica a árvore, o telefone, as
+faces, os alvos interativos e sua reversibilidade por dez ciclos.

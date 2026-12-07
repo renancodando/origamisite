@@ -1,5 +1,6 @@
 // RNCWEB | Simulação reproduzível do grou
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { criarVoo } from '../../src/components/passaro/voo.js';
 import { criarGrade, espacoVisivel } from '../../src/components/passaro/ambiente.js';
@@ -124,4 +125,39 @@ test('voltar à folha conserva a memória da visita ao reabrir', () => {
     assert.equal(voo.corpo.estado, 'repouso');
     assert.deepEqual([...voo.memoria.regioes], vistos);
     assert.deepEqual(voo.memoria.pousos, pousos);
+});
+
+test('a malha exportada contém espessura e juntas para ambos os lados', () => {
+    const modelo = JSON.parse(
+        readFileSync(
+            new URL('../../src/assets/geometry/passaro-modelo.json', import.meta.url),
+            'utf8',
+        ),
+    );
+    const vistos = new Set();
+    let triangulos = 0;
+    for (const peca of modelo) {
+        assert.ok(peca.parent === null || vistos.has(peca.parent));
+        assert.equal(peca.pivot.length, 3);
+        assert.ok(peca.pivot.every(Number.isFinite));
+        for (const pontos of Object.values(peca.surfaces)) {
+            assert.equal(pontos.length % 9, 0);
+            assert.ok(pontos.every(Number.isFinite));
+            triangulos += pontos.length / 9;
+        }
+        vistos.add(peca.id);
+    }
+    assert.equal(triangulos, 236);
+    for (const nome of [
+        'asa-direita',
+        'asa-esquerda',
+        'ponta-direita',
+        'ponta-esquerda',
+        'pescoco',
+        'cabeca',
+        'cauda',
+    ])
+        assert.ok(vistos.has(nome), nome);
+    const asa = modelo.find((peca) => peca.id === 'asa-direita').surfaces;
+    assert.ok(asa.borda.length > 0);
 });

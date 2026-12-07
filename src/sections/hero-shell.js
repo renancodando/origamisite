@@ -16,8 +16,8 @@ function headline(brand) {
     if (brand.slogan !== 'Tecnologia em novas dobras.') return escapeHtml(brand.slogan);
     return ['Tecnologia', 'em novas', 'dobras.']
         .map(
-            (text, index) =>
-                `<span class="hero-title-line" data-face="titulo-${index + 1}">${text}</span>`,
+            (text, index, linhas) =>
+                `<span class="hero-title-line${index === linhas.length - 1 ? ' hero-title-destaque' : ''}" data-face="titulo-${index + 1}">${text}</span>`,
         )
         .join('');
 }

@@ -1,18 +1,16 @@
 import { faixa, suave } from '../animations/timeline.js';
+import { brilho, criarSanfona } from './paineis.js';
 
-const norma = Math.hypot(-0.55, -0.74, 0.77);
-const LUZ = [-0.55 / norma, -0.74 / norma, 0.77 / norma];
-const AMBIENTE = 0.7;
-const REPOUSO = AMBIENTE + (1 - AMBIENTE) * LUZ[2];
-// fechada fica a meio grau do perfil: a caixa nunca zera e o elemento segue localizável e focável
-const FECHADA = 89.5;
 const CONTROLE = 'a, button, summary, [role="button"]';
+// o motor só assenta a folha da hero em u = 0,16: antes disso as faces estão dobradas dentro dela
+const FOLHA_PRONTA = 0.16;
+export const NOSSO = '[data-dobra-clone], dobra-verso, dobra-sombra';
 
 const janela = (dobra, fase, saida, extra = {}) => ({ dobra, fase, saida, ...extra });
 
 // coreografia da hero em u local: [início, fim] da formação e da desmontagem
 export const COREOGRAFIA = {
-    cabecalho: janela('baixo', [0.12, 0.2]),
+    cabecalho: janela('baixo', [0.17, 0.25]),
     marca: janela('esquerda', [0.15, 0.22]),
     'marca-logo': janela('baixo', [0.17, 0.24]),
     'marca-nome': janela('esquerda', [0.19, 0.25], null, { pele: true }),
@@ -20,7 +18,7 @@ export const COREOGRAFIA = {
     'cabecalho-cta-icone': janela('baixo', [0.21, 0.26]),
     'cabecalho-cta-rotulo': janela('baixo', [0.22, 0.27]),
     menu: janela('baixo', [0.2, 0.27]),
-    regua: janela('esquerda', [0.13, 0.21]),
+    regua: janela('esquerda', [0.18, 0.26]),
     'regua-contador': janela('baixo', [0.17, 0.23], null, { pele: true }),
     'regua-trilho': janela('cima', [0.18, 0.25]),
     'regua-dica': janela('baixo', [0.2, 0.26], null, { pele: true }),
@@ -85,9 +83,16 @@ export const FACES_EM_FLUXO = [
 export function marcarFluxo(raiz) {
     for (const [nome, seletor, dobra, { pele = false, sensor = false } = {}] of FACES_EM_FLUXO) {
         raiz.querySelectorAll(seletor).forEach((elemento, indice) => {
-            if (elemento.hasAttribute('data-face') || elemento.closest('#inicio')) return;
+            if (
+                elemento.hasAttribute('data-face') ||
+                elemento.closest('#inicio') ||
+                elemento.closest('[data-dobra-clone]')
+            )
+                return;
             const capitulo = elemento.closest('[data-chapter]')?.dataset.chapter ?? 'rodape';
-            const irmaos = elemento.parentElement ? [...elemento.parentElement.children] : [];
+            const irmaos = elemento.parentElement
+                ? [...elemento.parentElement.children].filter((irmao) => !irmao.matches(NOSSO))
+                : [];
             elemento.dataset.face = `${capitulo}-${nome}-${indice + 1}`;
             elemento.dataset.dobra =
                 dobra === 'alternar'
@@ -101,29 +106,29 @@ export function marcarFluxo(raiz) {
     }
 }
 
-const ROTACAO = {
-    baixo: (t) => `rotateX(${-t}deg)`,
-    cima: (t) => `rotateX(${t}deg)`,
-    esquerda: (t) => `rotateY(${-t}deg)`,
-    direita: (t) => `rotateY(${t}deg)`,
+// ícone e rótulo de controle são abas presas por baixo do papel: giram de trás para a frente,
+// e enquanto o verso encara a tela o próprio papel as esconde (backface), sem truque de opacidade
+const ATRAS = {
+    baixo: (t) => `rotateX(${t}deg)`,
+    cima: (t) => `rotateX(${-t}deg)`,
+    esquerda: (t) => `rotateY(${t}deg)`,
+    direita: (t) => `rotateY(${-t}deg)`,
 };
 const NORMAL = {
-    baixo: (s, c) => [0, s, c],
-    cima: (s, c) => [0, -s, c],
-    esquerda: (s, c) => [-s, 0, c],
-    direita: (s, c) => [s, 0, c],
+    baixo: (s, c) => [0, -s, c],
+    cima: (s, c) => [0, s, c],
+    esquerda: (s, c) => [s, 0, c],
+    direita: (s, c) => [-s, 0, c],
 };
 
-function luzDaFace(dobra, graus) {
+function luzDaAba(dobra, graus) {
     const r = (graus * Math.PI) / 180;
-    const [x, y, z] = NORMAL[dobra](Math.sin(r), Math.cos(r));
-    const lambert = Math.max(0, x * LUZ[0] + y * LUZ[1] + z * LUZ[2]);
-    return (AMBIENTE + (1 - AMBIENTE) * lambert) / REPOUSO;
+    return brilho(...NORMAL[dobra](Math.sin(r), Math.cos(r)));
 }
 
-// a folha da direita do botão abre depois que ele levantou: passa pelo perfil e assenta com a tinta para cima
+// o botão é a própria embalagem: fechado, a folha da direita deita sobre a esquerda com o verso para cima
 function dobrarSuperficie(painel, q) {
-    const giro = -180 * (1 - suave(faixa(q, 0.4, 1)));
+    const giro = -180 * (1 - suave(q));
     if (giro === 0) {
         painel.style.removeProperty('--giro');
         painel.style.filter = '';
@@ -133,9 +138,8 @@ function dobrarSuperficie(painel, q) {
     const r = (giro * Math.PI) / 180;
     const verso = giro < -90;
     const lado = verso ? -1 : 1;
-    const lambert = Math.max(0, lado * (Math.sin(r) * LUZ[0] + Math.cos(r) * LUZ[2]));
     painel.style.setProperty('--giro', `${giro.toFixed(2)}deg`);
-    painel.style.filter = `brightness(${((AMBIENTE + (1 - AMBIENTE) * lambert) / REPOUSO).toFixed(3)})`;
+    painel.style.filter = `brightness(${brilho(lado * Math.sin(r), 0, lado * Math.cos(r)).toFixed(3)})`;
     painel.toggleAttribute('data-verso', verso);
 }
 
@@ -160,16 +164,35 @@ function esquerdaNoDocumento(elemento) {
     return x;
 }
 
+const deslocar = ([a, b], d) => {
+    const fim = Math.min(1, Math.max(0.02, b + d));
+    const inicio = Math.min(Math.max(0, a + d), fim - 0.02);
+    return [inicio, fim];
+};
+
+function transparente(cor) {
+    return cor === 'transparent' || /\/\s*0\)$|,\s*0\)$/.test(cor);
+}
+
 // RNCWEB
 export function criarFaces(raiz, { heroi }) {
     const faces = [];
     const porElemento = new Map();
+    let chave = '';
 
     function configurar(elemento) {
         const id = elemento.dataset.face;
         const tabela = COREOGRAFIA[id];
         const naHeroi = heroi.contains(elemento);
         const fixa = !naHeroi && elemento.closest('.site-header, .journey');
+        const svg = !(elemento instanceof HTMLElement);
+        const painel = elemento.querySelector(':scope > .painel-direito');
+        // papel que pertence a um controle vira aba do controle; o resto dobra em painéis
+        const modelo = painel
+            ? 'botao'
+            : svg || elemento.parentElement?.closest(CONTROLE)
+              ? 'aba'
+              : 'sanfona';
         if (tabela && (naHeroi || fixa)) {
             const [a, b] = tabela.fase;
             return {
@@ -178,6 +201,8 @@ export function criarFaces(raiz, { heroi }) {
                 fase: tabela.fase,
                 saida: tabela.saida ?? [1 - b, 1 - a],
                 pele: Boolean(tabela.pele),
+                modelo,
+                painel,
             };
         }
         return {
@@ -185,6 +210,8 @@ export function criarFaces(raiz, { heroi }) {
             dobra: elemento.dataset.dobra ?? 'baixo',
             pele: elemento.hasAttribute('data-pele'),
             sensor: elemento.hasAttribute('data-sensor'),
+            modelo,
+            painel,
         };
     }
 
@@ -209,28 +236,37 @@ export function criarFaces(raiz, { heroi }) {
             face.altura = altura;
             face.x = !face.visivel ? 0 : svg ? caixa.left + scrollX : esquerdaNoDocumento(el);
         }
+        face.sanfona?.medir();
     }
 
     function registrar(elemento) {
         if (porElemento.has(elemento)) return porElemento.get(elemento);
         const config = configurar(elemento);
         const estilo = getComputedStyle(elemento);
+        const antes = getComputedStyle(elemento, '::before');
         const face = {
             el: elemento,
             id: elemento.dataset.face,
             ...config,
             base: estilo.transform === 'none' ? '' : estilo.transform,
             filtroBase: estilo.filter === 'none' ? '' : estilo.filter,
+            // texto solto na página vira tira de papel enquanto dobra; cartão já tem o próprio papel
+            peleAuto:
+                ['none', 'normal'].includes(antes.content) &&
+                transparente(estilo.backgroundColor) &&
+                estilo.backgroundImage === 'none',
             pai: null,
             filhos: [],
             profundidade: 0,
             q: -1,
             dobraAtual: '',
+            presente: true,
             aberta: null,
             forcada: false,
+            encadeada: false,
             controle: elemento.matches(CONTROLE),
-            painel: elemento.querySelector(':scope > .painel-direito'),
         };
+        if (face.modelo === 'sanfona') face.sanfona = criarSanfona(face);
         const acima = elemento.parentElement?.closest('[data-face]');
         if (acima) {
             face.pai = registrar(acima);
@@ -242,14 +278,37 @@ export function criarFaces(raiz, { heroi }) {
         return face;
     }
 
+    // filha não se mexe com a mãe dobrando: os painéis da mãe levam a filha impressa, parada.
+    // Então a janela da filha começa quando a da mãe termina e a desmontagem fecha a filha antes.
+    function encadear() {
+        for (const face of faces) {
+            if (face.encadeada || face.tipo === 'fluxo') continue;
+            face.encadeada = true;
+            const filhos = face.filhos.filter((filho) => filho.tipo === face.tipo);
+            if (!filhos.length) continue;
+            const atraso = Math.max(0, face.fase[1] - Math.min(...filhos.map((f) => f.fase[0])));
+            const adianto =
+                face.tipo === 'heroi'
+                    ? Math.max(0, Math.max(...filhos.map((f) => f.saida[1])) - face.saida[0])
+                    : 0;
+            for (const filho of filhos) {
+                filho.fase = deslocar(filho.fase, atraso);
+                filho.saida = deslocar(filho.saida, -adianto);
+            }
+        }
+    }
+
     function varrer() {
         for (const elemento of raiz.querySelectorAll('[data-face]')) registrar(elemento);
         for (let i = faces.length - 1; i >= 0; i -= 1) {
             if (faces[i].el.isConnected) continue;
             const [face] = faces.splice(i, 1);
+            face.sanfona?.desmontar();
             porElemento.delete(face.el);
             if (face.pai) face.pai.filhos = face.pai.filhos.filter((filho) => filho !== face);
         }
+        encadear();
+        chave = '';
     }
 
     function medir(viewport) {
@@ -268,16 +327,42 @@ export function criarFaces(raiz, { heroi }) {
                 face.profundidade * 0.045 * viewport.altura +
                 (face.x / Math.max(1, viewport.largura)) * 0.05 * viewport.altura;
         }
+        chave = '';
     }
 
-    function qDeFluxo(face, { y, altura, cabecalho, maximo }) {
+    // janelas do fluxo em pixels de rolagem; a filha entra depois da mãe assentar e sai antes dela fechar,
+    // e perto do fim da página a mãe cede parte da janela para a filha caber antes do máximo
+    function calcularJanelas({ altura, cabecalho, maximo }) {
+        for (const face of faces) {
+            if (face.tipo !== 'fluxo' || !face.visivel) continue;
+            const banda = Math.min(0.3 * altura, Math.max(0.12 * altura, face.altura));
+            let fim = Math.min(face.topo - altura + face.atraso + banda, maximo);
+            let inicio = fim - banda;
+            const bandaSaida = Math.max(1, Math.min(face.altura, 0.3 * altura));
+            let saida = face.topo + face.altura - cabecalho - bandaSaida;
+            const mae = face.pai?.tipo === 'fluxo' && face.pai.visivel ? face.pai : null;
+            if (mae && inicio < mae.entrada[1]) {
+                inicio = mae.entrada[1];
+                fim = Math.min(maximo, Math.max(fim, inicio + banda));
+                if (fim - inicio < banda * 0.4) {
+                    mae.entrada[1] = Math.min(
+                        mae.entrada[1],
+                        mae.entrada[0] + (fim - mae.entrada[0]) * 0.62,
+                    );
+                    inicio = mae.entrada[1];
+                }
+                inicio = Math.min(inicio, fim - 1);
+            }
+            if (mae) saida = Math.min(saida, mae.saida[0] - bandaSaida);
+            face.entrada = [inicio, fim];
+            face.saida = [saida, saida + bandaSaida];
+        }
+    }
+
+    function qDeFluxo(face, { y }) {
         if (!face.visivel) return [1, face.dobra];
-        const banda = Math.min(0.3 * altura, Math.max(0.12 * altura, face.altura));
-        const fim = Math.min(face.topo - altura + face.atraso + banda, maximo);
-        const entrada = faixa(y, fim - banda, fim);
-        const bandaSaida = Math.max(1, Math.min(face.altura, 0.3 * altura));
-        const inicioSaida = face.topo + face.altura - cabecalho - bandaSaida;
-        const saida = 1 - faixa(y, inicioSaida, inicioSaida + bandaSaida);
+        const entrada = faixa(y, ...face.entrada);
+        const saida = 1 - faixa(y, ...face.saida);
         return entrada <= saida ? [suave(entrada), face.dobra] : [suave(saida), 'cima'];
     }
 
@@ -294,52 +379,69 @@ export function criarFaces(raiz, { heroi }) {
         return suave(Math.min(entrada, saida));
     }
 
-    function aplicar(face, q, dobra) {
-        // igualdade exata: com tolerância a pose passava a depender do caminho da rolagem
-        if (q === face.q && dobra === face.dobraAtual) return;
-        face.q = q;
-        face.dobraAtual = dobra;
-        if (face.painel) dobrarSuperficie(face.painel, q);
-        if (face.sensor) return;
+    function dobrarAba(face, q, dobra) {
         const estilo = face.el.style;
         if (q >= 1) {
             estilo.transform = '';
-            estilo.opacity = '';
             estilo.filter = '';
+            estilo.backfaceVisibility = '';
             if (face.pele) estilo.backgroundColor = '';
-            face.el.removeAttribute('data-dobrando');
             return;
         }
-        const graus = FECHADA * (1 - q);
+        const graus = 180 * (1 - q);
         const [px, py] = pivo(face, dobra);
-        estilo.transform = `${face.base} translate(${px}px, ${py}px) perspective(${face.perspectiva}px) ${ROTACAO[dobra](graus.toFixed(3))} translate(${-px}px, ${-py}px)`;
-        estilo.opacity = q <= 0 ? '0' : '';
+        estilo.backfaceVisibility = 'hidden';
+        estilo.transform = `${face.base} translate(${px}px, ${py}px) perspective(${face.perspectiva}px) ${ATRAS[dobra](graus.toFixed(3))} translate(${-px}px, ${-py}px)`;
         estilo.filter =
-            q > 0 ? `${face.filtroBase} brightness(${luzDaFace(dobra, graus).toFixed(3)})` : '';
+            graus < 90
+                ? `${face.filtroBase} brightness(${luzDaAba(dobra, graus).toFixed(3)})`.trim()
+                : '';
         if (face.pele) {
             const cobertura = Math.min(100, (graus / 12) * 100);
-            estilo.backgroundColor =
-                q > 0
-                    ? `color-mix(in srgb, var(--paper-front) ${cobertura.toFixed(1)}%, transparent)`
-                    : '';
+            estilo.backgroundColor = `color-mix(in srgb, var(--paper-front) ${cobertura.toFixed(1)}%, transparent)`;
         }
-        face.el.setAttribute('data-dobrando', '');
+    }
+
+    function aplicar(face, q, dobra, presente) {
+        // igualdade exata: com tolerância a pose passava a depender do caminho da rolagem
+        if (q === face.q && dobra === face.dobraAtual && presente === face.presente) return;
+        face.q = q;
+        face.dobraAtual = dobra;
+        face.presente = presente;
+        face.el.toggleAttribute('data-fechada', q <= 0);
+        if (face.sensor) return;
+        face.el.toggleAttribute('data-dobrando', q < 1);
+        if (face.sanfona?.pintar(q, presente)) return;
+        if (face.modelo === 'botao') dobrarSuperficie(face.painel, q);
+        else dobrarAba(face, q, dobra);
+        // fora da folha (antes de ela assentar) a face ainda está dentro do papel dobrado
+        face.el.style.clipPath = presente || q >= 1 ? '' : 'inset(50%)';
     }
 
     function pintar(estado) {
+        const novaChave = `${estado.altura}|${estado.cabecalho}|${estado.maximo}`;
+        if (novaChave !== chave) {
+            chave = novaChave;
+            calcularJanelas(estado);
+        }
+        const pronta = estado.uForma >= FOLHA_PRONTA;
         for (const face of faces) {
             let q;
             let dobra = face.dobra;
+            let presente = true;
             if (estado.reduzido || face.forcada) q = 1;
             else if (face.tipo === 'heroi') {
                 q =
                     estado.uSaida > 0
                         ? 1 - suave(faixa(estado.uSaida, ...face.saida))
                         : suave(faixa(estado.uForma, ...face.fase));
-            } else if (face.tipo === 'fixa') q = suave(faixa(estado.uForma, ...face.fase));
-            else if (face.sensor) q = qDeSensor(face, estado);
+                presente = pronta;
+            } else if (face.tipo === 'fixa') {
+                q = suave(faixa(estado.uForma, ...face.fase));
+                presente = pronta;
+            } else if (face.sensor) q = qDeSensor(face, estado);
             else [q, dobra] = qDeFluxo(face, estado);
-            aplicar(face, q, dobra);
+            aplicar(face, q, dobra, presente || q >= 1);
         }
         for (let i = faces.length - 1; i >= 0; i -= 1) {
             const face = faces[i];

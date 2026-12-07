@@ -68,7 +68,7 @@ async function lerHeroi(page) {
             faces: Object.fromEntries(
                 [...faces].map((face) => [
                     face.dataset.face,
-                    estado(face, face.style.opacity === '0'),
+                    estado(face, face.hasAttribute('data-fechada')),
                 ]),
             ),
             passaro: {
@@ -116,7 +116,7 @@ async function retrato(page) {
                 [
                     face.dataset.face,
                     face.style.transform,
-                    face.style.opacity,
+                    face.style.clipPath,
                     face.style.filter,
                     face.hasAttribute('data-aberta'),
                 ].join('|'),

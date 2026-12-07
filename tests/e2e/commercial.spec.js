@@ -31,19 +31,19 @@ test('pré-diagnóstico retém respostas ao voltar e monta resumo local', async 
     await openSite(page, '#servicos');
     const diagnosis = page.locator('#pre-diagnostico');
     await diagnosis.getByText('Iniciar pré-diagnóstico', { exact: true }).click();
-    await chooseFirstOption(diagnosis.getByLabel('Tipo de aparelho'));
-    const model = diagnosis.getByLabel('Marca e modelo');
+    await chooseFirstOption(diagnosis.getByRole('combobox', { name: 'Tipo de aparelho' }));
+    const model = diagnosis.getByRole('textbox', { name: 'Marca e modelo' });
     await model.fill('Modelo de teste');
     const next = diagnosis.getByRole('button', { name: 'Continuar' });
     await next.click();
-    const symptom = diagnosis.getByLabel('Sintoma principal');
+    const symptom = diagnosis.getByRole('textbox', { name: 'Sintoma principal' });
     await symptom.fill('A tela perdeu a resposta ao toque.');
     await diagnosis.getByRole('button', { name: 'Voltar' }).click();
     await expect(model).toHaveValue('Modelo de teste');
     await next.click();
     await expect(symptom).toHaveValue('A tela perdeu a resposta ao toque.');
     await next.click();
-    await chooseFirstOption(diagnosis.getByLabel('Urgência'));
+    await chooseFirstOption(diagnosis.getByRole('combobox', { name: 'Urgência' }));
     await next.click();
     await expect(diagnosis.getByText('Resumo para atendimento', { exact: true })).toBeVisible();
     await expect(diagnosis.getByText(/modelo de teste/i)).toBeVisible();
@@ -56,7 +56,7 @@ test('pré-diagnóstico retém respostas ao voltar e monta resumo local', async 
 test('catálogo lida com busca vazia, restauração, detalhes e filtros', async ({ page }) => {
     await openSite(page, '#catalogo');
     const store = page.locator('#loja');
-    const search = store.getByLabel('Buscar por nome ou modelo');
+    const search = store.getByRole('searchbox', { name: 'Buscar por nome ou modelo' });
     const grid = store.locator('[data-product-grid]');
     const cards = grid.locator('article[data-product-id]');
     await expect(cards.first()).toBeVisible();
@@ -86,7 +86,9 @@ test('FAQ responde ao teclado e o formulário de contato preserva a validação 
     page,
 }) => {
     await openSite(page, '#avaliacoes');
-    const question = page.locator('#faq details').filter({ hasText: 'Qual é o prazo do reparo?' });
+    const question = page
+        .locator('#faq details:not([data-dobra-clone])')
+        .filter({ hasText: 'Qual é o prazo do reparo?' });
     await question.locator('summary').focus();
     await page.keyboard.press('Space');
     await expect(question).toHaveAttribute('open', '');
@@ -94,13 +96,13 @@ test('FAQ responde ao teclado e o formulário de contato preserva a validação 
     await expect(question).not.toHaveAttribute('open', '');
 
     await openSite(page, '#contato');
-    const contact = page.locator('#contato form');
+    const contact = page.locator('#contato form:not([data-dobra-clone])');
     const submit = contact.getByRole('button', { name: 'Preparar mensagem' });
     expect(await contact.evaluate((node) => node.checkValidity())).toBe(false);
-    await contact.getByLabel('Aparelho ou modelo').fill('Aparelho de teste');
+    await contact.getByRole('textbox', { name: 'Aparelho ou modelo' }).fill('Aparelho de teste');
     await contact.locator('select[name=service]').selectOption('troca-de-tela');
     await contact
-        .getByLabel('Descreva o problema')
+        .getByRole('textbox', { name: 'Descreva o problema' })
         .fill('Aparelho demora a carregar em rede elétrica.');
     await submit.click();
     await expect(contact.getByRole('status')).toContainText(/whatsapp|demonstração/i);

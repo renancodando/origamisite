@@ -43,6 +43,47 @@ html.medindo [data-face],
 html.medindo .folha {
     transform: none !important;
 }
+/* verso do papel: o kami da folha 3D é creme por cima e azul por baixo; botão azul vira ao contrário.
+   Mora em .site porque os tokens do tema vêm inline ali: em :root o var() não resolvia e o verso sumia */
+.site {
+    --verso:
+        linear-gradient(118deg, rgb(255 255 255 / 0.1), transparent 38%),
+        linear-gradient(
+            160deg,
+            color-mix(in srgb, var(--paper-back) 84%, white),
+            var(--paper-back) 48%,
+            color-mix(in srgb, var(--paper-back) 74%, black)
+        );
+}
+:is(.chapter-action:not(.chapter-action-secondary), .store-primary-button) {
+    --verso: linear-gradient(200deg, #fffdf8, var(--paper-front) 60%, #e6dccf);
+}
+dobra-verso,
+dobra-sombra {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    pointer-events: none;
+    transform-origin: 0 0;
+}
+dobra-verso > i,
+dobra-sombra > i {
+    position: absolute;
+    inset: 0;
+}
+dobra-verso > i {
+    background: var(--verso);
+}
+dobra-sombra > i {
+    background: rgb(66 50 34);
+}
+/* o clone é uma foto do papel: animação rodando nele ficava fora de sincronia com a face real */
+[data-dobra-clone],
+[data-dobra-clone] * {
+    animation: none !important;
+    transition: none !important;
+}
 .passaro-camada {
     position: fixed;
     inset: 0;
@@ -303,6 +344,7 @@ html.medindo .folha {
         main
         :is(
             .chapter-number,
+            .hero-title-line,
             .chapter-heading > :is(h2, p),
             .chapter-with-scene > div > p,
             .chapter-intro > h3,

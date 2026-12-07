@@ -227,6 +227,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     let apontou = false;
     let aoChao = null;
     let seloVoo = null;
+    let lidoEm = -1;
     let yDaUltimaLeitura = -Infinity;
     let estadoAtivo = false;
     let retornar = 0;
@@ -518,6 +519,19 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         solicitarQuadro();
     }
 
+    // leitura do quadro antes de qualquer escrita: depois que as dobras mexem no DOM,
+    // getScreenCTM e getBoundingClientRect do sensor forçavam um layout síncrono por quadro
+    function ler(atual, agora) {
+        if (encerrado || document.hidden || reduzido.matches || atual.reduzido) return;
+        contexto = atual;
+        medirAmbiente = true;
+        if (!voo && atual.uForma < 0.995) return;
+        seloVoo = ancora();
+        lidoEm = agora;
+        const selo = atual.uForma < 0.28 ? aoChao : (seloVoo ?? aoChao);
+        atualizarAmbiente(agora, selo);
+    }
+
     function pintar(atual, agora = performance.now()) {
         if (encerrado) return;
         contexto = atual;
@@ -530,7 +544,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         medirAmbiente = true;
         estadoAtivo = Boolean(voo) || atual.uForma >= 0.995;
         if (estadoAtivo) {
-            seloVoo = ancora();
+            if (lidoEm !== agora) seloVoo = ancora();
             avancar(agora, true);
         } else desenhar(estadoDeFormacao(atual.uForma));
     }
@@ -704,6 +718,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
 
     return {
         medir,
+        ler,
         pintar,
         estado: () => ultimo,
         avancar,

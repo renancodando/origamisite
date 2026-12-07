@@ -158,8 +158,12 @@ test('movimento reduzido preserva conteúdo, navegação e orçamento', async ({
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSite(page, '#contato');
     await expect(page.locator('#contato')).toBeInViewport();
-    await expect(page.locator('#contato form')).toBeVisible();
-    await expect(page.locator('#contato form button[type=submit]')).toBeEnabled();
+    await expect(page.locator('#contato form:not([data-dobra-clone])')).toBeVisible();
+    await expect(
+        page.locator(
+            '#contato form:not([data-dobra-clone]) button[type=submit]:not([data-dobra-clone])',
+        ),
+    ).toBeEnabled();
     await expectPageFits(page);
 });
 

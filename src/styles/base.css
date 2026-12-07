@@ -779,6 +779,7 @@ canvas {
 .hero-title-line {
     display: block;
 }
-.hero-title-line:last-child {
+/* classe, não :last-child: o painel da dobra entra como irmão e roubava o azul da última linha */
+.hero-title-destaque {
     color: var(--primary);
 }

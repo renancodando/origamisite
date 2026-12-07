@@ -58,9 +58,44 @@ As ilustrações dos capítulos (`svg.origami-scene`) usam o mesmo núcleo:
 
 ## Faces do DOM e botões
 
-Textos, cartões, ícones e controles (`[data-face]`) são abas presas na borda declarada. Cada uma gira de 89,5° a 0° com perspectiva própria, brilho de Lambert e fundo de papel. Fechada, a aba fica de perfil: `opacity: 0` e sem clique até `data-aberta`.
+Textos, cartões, ícones e controles (`[data-face]`) seguem três modelos físicos.
+Nenhum deles usa `opacity: 0` para esconder papel fechado.
 
-O botão de orçamento tem dois painéis separados pelo vinco central. O painel direito vira de −180° a 0° mostrando o verso do papel até passar de 90°. O link continua um `<a>` real, com destino e foco, e os painéis são `aria-hidden`.
+- **Sanfona** (`src/components/paineis.js`), para textos e cartões. A face vira
+  uma tira dividida em painéis: dois, ou quatro quando o comprimento passa de
+  240 px. A tira dobra no eixo declarado ou, se for muito comprida, no próprio
+  comprimento. O painel 0 é a face real, recortada na própria faixa e nunca
+  transformada. Os outros são cópias mudas da face (`inert`, `aria-hidden`, sem
+  `id`, `name` nem ganchos `data-*` de JS), com `matrix3d` por painel. Os vincos
+  se alternam entre vale e montanha, com 0,9 px de espessura por camada e
+  ordem de pintura pela profundidade. Quando o verso encara a tela, entra um
+  `dobra-verso` com o contorno do papel (o `clip-path` do `::before`).
+- **Sombra projetada.** Um `dobra-sombra` projeta o painel que está subindo
+  sobre a página. A projeção é paralela, na direção da mesma luz do brilho de
+  Lambert: alta, de cima e um pouco da esquerda, como o drop-shadow dos
+  cartões. Perto do papel a sombra é escura e dura. Subindo, a penumbra cresce
+  e ela clareia.
+- **Fechada** (`data-fechada`), a face é um pacote: a faixa do painel 0, os
+  versos empilhados por cima e uma sombra de contato. O número de painéis é
+  par, então a camada de cima é sempre o verso liso: azul (`--paper-back`) no
+  papel creme e creme nos botões azuis. Texto com entrelinha apertada estica a
+  pele até cobrir acentos e descendentes.
+- **Aba**, para ícones SVG e partes de um controle. A aba gira 180° por trás do
+  papel com `backface-visibility: hidden`: enquanto mostra o verso, o próprio
+  papel a esconde.
+- **Botão de papel.** O botão de orçamento tem dois painéis separados pelo
+  vinco central. Fechado, é meio botão: o painel direito deitado sobre o
+  esquerdo com o verso para cima. Ele vira de −180° a 0° ao longo da janela
+  inteira. O link continua um `<a>` real, com destino e foco, e os painéis são
+  `aria-hidden`.
+
+Uma face filha só se move com a mãe em repouso, porque as cópias da mãe levam
+a filha impressa e parada. Na hero, a janela da filha começa quando a da mãe
+termina, e na desmontagem a filha fecha antes. No fluxo, a mãe cede parte da
+janela perto do fim da página. As faces da hero e do cabeçalho só existem a
+partir de `u = 0,16`, quando a folha 3D assenta. Antes disso, estão dentro do
+papel dobrado. Nada recebe clique até `data-aberta`, e o foco forma o controle
+antes do uso.
 
 Com movimento reduzido, tudo é desenhado em repouso.
 

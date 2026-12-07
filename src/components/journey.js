@@ -8,7 +8,7 @@ import {
 } from '../animations/timeline.js';
 import { theme } from '../config/theme.js';
 import { criarCapa } from './capa.js';
-import { criarFaces, marcarFluxo } from './dobras.js';
+import { NOSSO, criarFaces, marcarFluxo } from './dobras.js';
 import { criarEscultura } from './escultura.js';
 import { criarPassaro } from './passaro.js';
 
@@ -59,7 +59,8 @@ export function mountJourney(root) {
     }
     function varrerCenas() {
         for (const svg of root.querySelectorAll('svg.origami-scene')) {
-            if (!cenas.has(svg)) cenas.set(svg, { escultura: criarEscultura(svg), centro: null });
+            if (!cenas.has(svg) && !svg.closest('[data-dobra-clone]'))
+                cenas.set(svg, { escultura: criarEscultura(svg), centro: null });
         }
         for (const [svg, cena] of cenas) {
             if (!svg.isConnected) cenas.delete(svg);
@@ -179,6 +180,23 @@ export function mountJourney(root) {
         lastY = y;
         const frame = getScrollFrame(y, stops);
         lastFrame = frame;
+        const reduzido = reduced.matches;
+        const relativo = y - medida.y0;
+        const cobertura = reduzido ? 1 : faixa(relativo + medida.capa, 0, medida.capa);
+        const uForma = reduzido ? 1 : faixa(relativo, 0, medida.formacao);
+        const uSaida = reduzido
+            ? 0
+            : faixa(relativo, medida.formacao + medida.leitura, medida.trecho);
+        estado = {
+            reduzido,
+            uForma,
+            uSaida,
+            y,
+            altura: viewport.altura,
+            cabecalho,
+            maximo,
+        };
+        passaro.ler(estado, agora);
         stage.dataset.from = frame.from;
         stage.dataset.to = frame.to;
         stage.dataset.pose = frame.t.toFixed(5);
@@ -195,23 +213,7 @@ export function mountJourney(root) {
             }
         }
 
-        const reduzido = reduced.matches;
-        const relativo = y - medida.y0;
-        const cobertura = reduzido ? 1 : faixa(relativo + medida.capa, 0, medida.capa);
         capa.pintar(cobertura);
-        const uForma = reduzido ? 1 : faixa(relativo, 0, medida.formacao);
-        const uSaida = reduzido
-            ? 0
-            : faixa(relativo, medida.formacao + medida.leitura, medida.trecho);
-        estado = {
-            reduzido,
-            uForma,
-            uSaida,
-            y,
-            altura: viewport.altura,
-            cabecalho,
-            maximo,
-        };
         if (!reduzido) {
             pintarFolha(uForma);
             relevo?.style.setProperty('--vinco', suave(faixa(uForma, 0.03, 0.3)).toFixed(4));
@@ -342,9 +344,16 @@ export function mountJourney(root) {
         requestMeasure();
     });
     // carrossel, details e filtros mudam só um atributo: sem remedir, a face mostrada ficaria com a caixa antiga
+    const nossos = (nos) => nos.length > 0 && nos.every((no) => no.matches?.(NOSSO));
     new MutationObserver((todos) => {
         // a escultura reordena facetas dentro do svg a cada quadro; remedir a página inteira por isso derrubava o fps
-        const registros = todos.filter(({ target }) => !(target instanceof SVGElement));
+        // e os painéis da dobra entram e saem a cada dobra: contar isso como mudança de layout virava um laço
+        const registros = todos.filter(
+            ({ target, addedNodes, removedNodes }) =>
+                !(target instanceof SVGElement) &&
+                !target.closest?.('[data-dobra-clone]') &&
+                !nossos([...addedNodes, ...removedNodes]),
+        );
         if (!registros.length) return;
         if (registros.some((registro) => registro.type === 'childList')) {
             marcarFluxo(root);

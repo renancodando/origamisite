@@ -37,6 +37,12 @@ html.medindo .folha {
     pointer-events: none;
     overflow: clip;
 }
+.passaro-gpu {
+    position: absolute;
+    inset: 0 auto auto 0;
+    max-width: none;
+    pointer-events: none;
+}
 .passaro {
     position: fixed;
     inset: 0;

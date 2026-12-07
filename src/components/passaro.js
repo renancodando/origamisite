@@ -104,6 +104,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     svg.setAttribute('focusable', 'false');
     svg.dataset.passaro = 'grou';
     svg.dataset.autonomo = 'false';
+    svg.dataset.renderizador = 'svg';
     const camada = document.createElement('div');
     camada.className = 'passaro-camada';
     camada.setAttribute('aria-hidden', 'true');
@@ -228,6 +229,82 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     let estadoAtivo = false;
     let retornar = 0;
     let encerrado = false;
+    let renderer = null;
+    let moduloSolicitado = false;
+    let primeiroQuadroGPU = 0;
+    let ultimasMetricas = 0;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'passaro-gpu';
+    canvas.hidden = true;
+    camada.append(canvas);
+
+    function carregar3D() {
+        if (moduloSolicitado) return;
+        moduloSolicitado = true;
+        let suporte;
+        try {
+            suporte = canvas.getContext('webgl2', {
+                alpha: true,
+                antialias: true,
+                powerPreference: 'low-power',
+                depth: true,
+            });
+        } catch {
+            return;
+        }
+        if (!suporte) return;
+        import('./passaro/renderizador.js')
+            .then(({ criarRenderizadorPassaro }) => {
+                if (encerrado) {
+                    canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+                    return;
+                }
+                renderer = criarRenderizadorPassaro(canvas);
+            })
+            .catch(() => {
+                renderer = null;
+            });
+    }
+
+    function esconder3D() {
+        canvas.hidden = true;
+        primeiroQuadroGPU = 0;
+        svg.style.opacity = '';
+        svg.dataset.renderizador = 'svg';
+    }
+
+    function desenhar3D(corpo, largura, agora) {
+        if (!renderer) return 0;
+        try {
+            if (!renderer.pintar(corpo, largura)) {
+                esconder3D();
+                return 0;
+            }
+        } catch {
+            renderer.dispose();
+            renderer = null;
+            esconder3D();
+            return 0;
+        }
+        if (!primeiroQuadroGPU) primeiroQuadroGPU = agora;
+        canvas.hidden = false;
+        const mix = limitar((agora - primeiroQuadroGPU) / 200, 0.03, 1);
+        canvas.style.opacity = mix.toFixed(3);
+        svg.style.opacity = (1 - mix).toFixed(3);
+        svg.dataset.renderizador = 'webgl';
+        if (agora - ultimasMetricas > 800) {
+            ultimasMetricas = agora;
+            const { desenhos, chamadas, triangulos, geometrias, px, qualidade } =
+                renderer.metricas();
+            canvas.dataset.desenhos = desenhos;
+            canvas.dataset.chamadas = chamadas;
+            canvas.dataset.triangulos = triangulos;
+            canvas.dataset.geometrias = geometrias;
+            canvas.dataset.resolucao = px;
+            canvas.dataset.qualidade = qualidade;
+        }
+        return mix;
+    }
 
     function apontar(evento) {
         if (evento.pointerType === 'touch') return;
@@ -292,6 +369,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         retornar = 0;
         camada.style.clipPath = '';
         svg.dataset.autonomo = 'false';
+        esconder3D();
     }
 
     function dispose() {
@@ -300,6 +378,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         removeEventListener('pointermove', apontar);
         removeEventListener('pointerout', sair);
         removeEventListener('pagehide', sairDaPagina);
+        if (renderer) renderer.dispose();
         camada.remove();
     }
 
@@ -345,6 +424,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
             if (visivel) ambiente.origem = selo;
             voo = criarVoo({ origem: ponto, semente: opcoes.semente });
             larguraVoo = visivel ? selo.largura : ambiente.tamanho;
+            carregar3D();
         }
         const passo = ultimoQuadro ? (agora - ultimoQuadro) / 1000 : 0;
         ultimoQuadro = agora;
@@ -357,7 +437,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
             desenhar(estadoDeFormacao(contexto.uForma));
             return;
         }
-        if (forcar || agora - ultimaPintura > 32) {
+        if (forcar || agora - ultimaPintura > (renderer?.intervalo ?? 32)) {
             ultimaPintura = agora;
             const q = voltando ? limitar(1 - (agora - retornar) / 780) : 1;
             const folha =
@@ -368,7 +448,7 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
             camada.style.clipPath = 'url(#passaro-espaco-livre)';
             svg.dataset.autonomo = String(!voltando);
             const ancoraId = corpo.pouso?.id ?? contexto.frame.from;
-            desenhar({
+            const estado = {
                 ...corpo,
                 x: corpo.x,
                 y: corpo.y + largura * 0.29,
@@ -382,7 +462,11 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
                 pousado: corpo.pouso ? 1 : 0,
                 etapa: corpo.estado,
                 ancora: ancoraId === 'inicio-grou' ? 'inicio' : ancoraId,
-            });
+            };
+            if (voltando) esconder3D();
+            const mix = voltando ? 0 : desenhar3D(corpo, largura, agora);
+            if (mix < 1) desenhar(estado);
+            else atualizarAtributos(estado);
         }
         solicitarQuadro();
     }
@@ -455,12 +539,16 @@ export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
         return [cx + (x - cx) * s, cy + (y - cy) * s];
     }
 
-    function desenhar(estado) {
-        if (!estado) return;
+    function atualizarAtributos(estado) {
         ultimo = estado;
         svg.dataset.etapa = estado.etapa;
         svg.dataset.posicao = `${estado.x.toFixed(1)},${estado.y.toFixed(1)}`;
         svg.dataset.ancora = estado.ancora;
+    }
+
+    function desenhar(estado) {
+        if (!estado) return;
+        atualizarAtributos(estado);
         // pousado e plano (z = 0) a projeção vira identidade: se só o apoio andou, basta transladar a camada
         const chao = estado.chao ?? estado;
         const forma = [

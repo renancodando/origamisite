@@ -429,6 +429,7 @@ function prepararFaceta(elemento, ordem) {
         poligono,
         contornos: pontos,
         bordas: arestas(pontos),
+        limites: limitesDe(pontos.flat()),
         centro: centroide(pontos.flat()),
         original: {
             d: elemento.getAttribute('d'),
@@ -445,7 +446,22 @@ function prepararFaceta(elemento, ordem) {
     };
 }
 
+function limitesDe(pontos) {
+    const xs = pontos.map(([x]) => x);
+    const ys = pontos.map(([, y]) => y);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
 function arestaComum(aba, vizinha) {
+    // caixas que nem se encostam não dividem aresta: poupa as distâncias de cada par de bordas
+    const [a, b] = [aba.limites, vizinha.limites];
+    if (
+        a[0] > b[2] + TOLERANCIA ||
+        b[0] > a[2] + TOLERANCIA ||
+        a[1] > b[3] + TOLERANCIA ||
+        b[1] > a[3] + TOLERANCIA
+    )
+        return null;
     let melhor = null;
     for (const [u, v] of aba.bordas) {
         const comprimento = Math.hypot(v[0] - u[0], v[1] - u[1]);
@@ -534,16 +550,33 @@ function dobradicaDaParte(elemento, id) {
     return DOBRADICAS[id];
 }
 
-function montarParte(elemento) {
+// barato: só o que o pintar precisa para achar o q; a geometria vem depois, em montarParte
+function descobrirParte(elemento) {
     const id = elemento.dataset.parte;
-    const regra = dobradicaDaParte(elemento, id);
     const propria = elemento.dataset.fase?.split(' ').map(Number);
     const fases =
         FASES[id] ??
         (propria?.length === 2 && propria.every(Number.isFinite)
             ? [propria, [1 - propria[1], 1 - propria[0]]]
             : null);
-    if (!regra || !fases) return null;
+    if (!fases || !(id === 'cena' || /^folha-\d+/.test(id) || DOBRADICAS[id])) return null;
+    return {
+        el: elemento,
+        id,
+        fase: fases[0],
+        saida: fases[1],
+        q: -1,
+        mudou: false,
+        pai: null,
+        presa: null,
+        montada: false,
+        valida: false,
+    };
+}
+
+function montarParte(elemento, id) {
+    const regra = dobradicaDaParte(elemento, id);
+    if (!regra) return null;
     const filhos = [...elemento.children];
     const preparadas = filhos
         .filter((filho) => filho.tagName !== 'g' && filho.tagName !== 'defs')
@@ -585,23 +618,15 @@ function montarParte(elemento) {
     const envolve = elemento.parentElement?.closest('[data-parte]');
     const local = Boolean(grupo && (!envolve || envolve.contains(grupo)));
     return {
-        el: elemento,
-        id,
         bloco,
         meio,
         local,
         vinco: base,
-        fase: fases[0],
-        saida: fases[1],
-        q: -1,
-        mudou: false,
         filhos,
         facetas,
         sequencia,
         decalques,
         sombras,
-        pai: null,
-        presa: null,
         ordemAtual: filhos,
         chavesDeOrigem: new Map(filhos.map((filho, i) => [filho, i])),
         m: IDENTIDADE,
@@ -611,7 +636,7 @@ function montarParte(elemento) {
 
 export function criarEscultura(svg) {
     const partes = svg
-        ? [...svg.querySelectorAll('[data-parte]')].map(montarParte).filter(Boolean)
+        ? [...svg.querySelectorAll('[data-parte]')].map(descobrirParte).filter(Boolean)
         : [];
     const caixaDaArte = svg?.viewBox?.baseVal;
     const olho = caixaDaArte?.width
@@ -621,23 +646,8 @@ export function criarEscultura(svg) {
     const foco = FOCO * largura;
     const espessura = ESPESSURA * largura;
     const porElemento = new Map(partes.map((parte) => [parte.el, parte]));
-    // a sub-parte nasce presa à aba da parte de cima que contém o seu vinco
-    for (const parte of partes) {
-        const acima = parte.el.parentElement?.closest('[data-parte]');
-        parte.pai = porElemento.get(acima) ?? null;
-        if (!parte.pai || parte.local || parte.pai.bloco) continue;
-        const ponto = parte.vinco.a;
-        parte.presa =
-            parte.pai.facetas.findLast((faceta) => dentro(ponto, faceta.contornos)) ??
-            parte.pai.facetas.reduce(
-                (perto, faceta) =>
-                    Math.hypot(faceta.centro[0] - ponto[0], faceta.centro[1] - ponto[1]) <
-                    Math.hypot(perto.centro[0] - ponto[0], perto.centro[1] - ponto[1])
-                        ? faceta
-                        : perto,
-                parte.pai.facetas[0],
-            );
-    }
+    for (const parte of partes)
+        parte.pai = porElemento.get(parte.el.parentElement?.closest('[data-parte]')) ?? null;
 
     // a luz da frente vai direto no fill: filter por faceta abria uma superfície de pintura para cada uma
     const defs = svg?.querySelector('defs') ?? svg;
@@ -663,7 +673,34 @@ export function criarEscultura(svg) {
         paletas.set(id, dado);
         return dado;
     }
-    for (const parte of partes) {
+    // a geometria só é lida quando a parte vai se mexer ou no ócio, e lê sem escrever no DOM:
+    // montar as treze cenas facetadas na carga era o que mais pesava no primeiro quadro
+    function montar(parte) {
+        if (parte.montada) return parte.valida;
+        parte.montada = true;
+        if (parte.pai && !montar(parte.pai)) parte.pai = null;
+        const geometria = montarParte(parte.el, parte.id);
+        if (!geometria) {
+            for (const nome of ['visibility', 'data-visivel', 'data-aberta'])
+                parte.el.removeAttribute(nome);
+            return false;
+        }
+        Object.assign(parte, geometria);
+        parte.valida = true;
+        // a sub-parte nasce presa à aba da parte de cima que contém o seu vinco
+        if (parte.pai && !parte.local && !parte.pai.bloco) {
+            const ponto = parte.vinco.a;
+            parte.presa =
+                parte.pai.facetas.findLast((faceta) => dentro(ponto, faceta.contornos)) ??
+                parte.pai.facetas.reduce(
+                    (perto, faceta) =>
+                        Math.hypot(faceta.centro[0] - ponto[0], faceta.centro[1] - ponto[1]) <
+                        Math.hypot(perto.centro[0] - ponto[0], perto.centro[1] - ponto[1])
+                            ? faceta
+                            : perto,
+                    parte.pai.facetas[0],
+                );
+        }
         for (const faceta of parte.facetas) {
             const ref = /^url\(#([^)]+)\)$/.exec(faceta.original.fill ?? '')?.[1];
             // color-mix das cenas só vira número depois de resolvido pelo navegador
@@ -675,6 +712,17 @@ export function criarEscultura(svg) {
                     ? { gradiente: paleta(ref), id: `${ref}-luz-${parte.id}-${faceta.ordem}` }
                     : cor && { cor };
         }
+        return true;
+    }
+
+    // sem prazo (safari não tem requestIdleCallback) monta uma parte por chamada
+    function aquecer(prazo) {
+        for (const parte of partes) {
+            if (parte.montada) continue;
+            montar(parte);
+            if (!(prazo?.timeRemaining() > 4)) return partes.every((outra) => outra.montada);
+        }
+        return true;
     }
 
     function pintura(faceta, brilho) {
@@ -888,6 +936,7 @@ export function criarEscultura(svg) {
                 el.style.opacity = chao >= 1 ? '' : (opacidade * chao).toFixed(3);
         }
         for (const parte of partes) {
+            if (parte.montada && !parte.valida) continue;
             let q = 1;
             if (!reduzido) {
                 q =
@@ -895,13 +944,14 @@ export function criarEscultura(svg) {
                         ? 1 - suave(faixa(uSaida, ...parte.saida))
                         : suave(faixa(uForma, ...parte.fase));
             }
+            if (q > 0 && (q < 1 || parte.pai?.q < 1) && !montar(parte)) continue;
             parte.mudou = q !== parte.q || Boolean(parte.presa && parte.pai?.mudou);
             if (!parte.mudou) continue;
             parte.q = q;
-            const perspectiva = !parte.local;
             // fechada ou em repouso a parte volta ao desenho original: escondida, não guarda pose de antes
-            if (q <= 0 || (q >= 1 && !(parte.presa && parte.pai.q < 1))) repouso(parte);
-            else poseDaParte(parte, q, perspectiva);
+            if (q <= 0 || (q >= 1 && !(parte.presa && parte.pai.q < 1))) {
+                if (parte.montada) repouso(parte);
+            } else poseDaParte(parte, q, !parte.local);
             parte.el.toggleAttribute('data-aberta', q >= 1);
             parte.el.toggleAttribute('data-visivel', q > 0);
             if (q > 0) parte.el.removeAttribute('visibility');
@@ -909,7 +959,7 @@ export function criarEscultura(svg) {
         }
     }
 
-    return { partes, pintar };
+    return { partes, pintar, aquecer };
 }
 
 // exposto para os testes de rigidez: dobrar nunca estica nem encolhe o papel

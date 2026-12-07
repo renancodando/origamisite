@@ -37,14 +37,38 @@ export function mountJourney(root) {
     const esculturaFinal = criarEscultura(panorama?.querySelector('.hero-art svg'));
     // ilustrações dos capítulos: a face que carrega a cena dá o q; dentro dela as esculturas dobram sozinhas
     const cenas = new Map();
+    // a geometria das esculturas se lê no ócio, sem escrever no DOM: a hero primeiro, depois a cena mais perto da tela
+    const ocioso = window.requestIdleCallback ?? ((tarefa) => setTimeout(tarefa, 60));
+    let ocioAgendado = false;
+    function aquecerNoOcio(prazo) {
+        ocioAgendado = false;
+        const meio = scrollY + innerHeight / 2;
+        const fila = [
+            escultura,
+            ...[...cenas.values()]
+                .sort(
+                    (a, b) =>
+                        Math.abs((a.centro ?? meio) - meio) - Math.abs((b.centro ?? meio) - meio),
+                )
+                .map((cena) => cena.escultura),
+            esculturaFinal,
+        ];
+        if (fila.some((alvo) => !alvo.aquecer(prazo))) agendarOcio();
+    }
+    function agendarOcio() {
+        if (ocioAgendado) return;
+        ocioAgendado = true;
+        ocioso(aquecerNoOcio, { timeout: 2000 });
+    }
     function varrerCenas() {
         for (const svg of root.querySelectorAll('svg.origami-scene')) {
-            if (!cenas.has(svg)) cenas.set(svg, { escultura: criarEscultura(svg) });
+            if (!cenas.has(svg)) cenas.set(svg, { escultura: criarEscultura(svg), centro: null });
         }
         for (const [svg, cena] of cenas) {
             if (!svg.isConnected) cenas.delete(svg);
             else cena.face = faces.cadeia(svg)[0];
         }
+        agendarOcio();
     }
     varrerCenas();
     const passaro = criarPassaro(root, schedule);

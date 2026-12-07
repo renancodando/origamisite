@@ -85,7 +85,11 @@ test('a topologia tem IDs únicos, coordenadas UV e continuidade nas arestas de 
     const sheet = createSheet();
     const solver = createFoldSolver(sheet);
     const flat = solver.solve([]);
-    assert.ok(sheet.faces.length > chapters.length);
+    assert.deepEqual(
+        [sheet.vertices.length, sheet.faces.length, sheet.creases.length],
+        [178, 121, 120],
+        'a malha da folha mantém 178 vértices, 121 faces e 120 vincos',
+    );
     for (const collection of [sheet.vertices, sheet.faces, sheet.creases]) {
         assert.equal(new Set(collection.map(({ id }) => id)).size, collection.length);
     }

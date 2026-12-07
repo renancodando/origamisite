@@ -582,6 +582,39 @@ canvas {
     color: var(--muted);
     background: var(--paper-front);
 }
+/* alvo de toque de 44 px: só a área clicável cresce, o desenho de cada controle fica como estava */
+.brand,
+.menu-toggle,
+.site-footer a {
+    position: relative;
+}
+.brand::after,
+.menu-toggle::after,
+.desktop-nav a::before,
+.journey a::after,
+.site-footer a::after,
+.alvo-de-toque {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+}
+/* os pontos da régua são vizinhos colados: crescer na vertical só roubaria o toque do ponto ao lado */
+.journey a::after {
+    height: 100%;
+}
+@media (pointer: coarse) {
+    .journey a {
+        height: clamp(
+            18px,
+            (100svh - clamp(105px, 18.3vh, 170px) - 120px) / var(--etapas, 8),
+            44px
+        );
+    }
+}
 @media (max-width: 1180px) {
     .header-inner {
         grid-template-columns: minmax(145px, 1fr) auto minmax(190px, 1fr);

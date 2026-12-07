@@ -1,4 +1,7 @@
 // RNCWEB | OrigamiSite
+// trilho fixado da hero: formação, leitura e desmontagem, em frações do trecho preso
+export const TRILHO_DA_HEROI = Object.freeze({ formacao: 0.6, leitura: 0.1, dolly: 0.14 });
+
 export const clampProgress = (value) => Math.min(1, Math.max(0, value));
 
 export function ramp(value, start, end) {

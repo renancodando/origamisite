@@ -218,7 +218,7 @@ export function criarEscultura(svg) {
                         ? 1 - suave(faixa(uSaida, ...parte.saida))
                         : suave(faixa(uForma, ...parte.fase));
             }
-            if (Math.abs(q - parte.q) < 1e-4) continue;
+            if (q === parte.q) continue;
             parte.q = q;
             if (q >= 1) parte.el.removeAttribute('transform');
             else parte.el.setAttribute('transform', `matrix(${matriz(parte, q)})`);

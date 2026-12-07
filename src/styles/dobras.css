@@ -1,0 +1,125 @@
+/* RNCWEB | OrigamiSite */
+@property --vinco {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+.folha {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: inherit;
+}
+.folha > .paper-stage {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    z-index: 0;
+}
+.folha > .paper-stage::before,
+.folha .paper-engine {
+    height: 100%;
+}
+.folha > .hero-visual {
+    position: relative;
+    z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.dobras {
+        background:
+            radial-gradient(130% 100% at 50% 36%, #f1eee9 0%, #e4dfd7 56%, #d3cdc3 100%) fixed,
+            #e4dfd7;
+    }
+    html.dobras .site {
+        background: transparent;
+        overflow-x: clip;
+    }
+    html.dobras main > .chapter:not(.hero) {
+        background:
+            linear-gradient(
+                143deg,
+                transparent 53%,
+                color-mix(in srgb, var(--paper-crease) 22%, transparent) 53.12%,
+                transparent 53.35%
+            ),
+            linear-gradient(28deg, #fff5, transparent 39%, #9b7b6312 39.3%, transparent 40%),
+            var(--paper-front);
+    }
+    html.dobras .hero:not(.hero-compact) {
+        min-height: calc(280svh - var(--header-height));
+    }
+    html.dobras .hero-pin {
+        position: sticky;
+        top: var(--header-height);
+        display: block;
+        height: var(--hero-height);
+        min-height: 0;
+    }
+    html.dobras .folha {
+        --folha-escala: 0.56;
+        height: 100%;
+        min-height: 0;
+        background: var(--paper-front);
+        transform: translateY(calc(var(--header-height) * -0.5)) perspective(1600px) rotateX(9deg)
+            scale(var(--folha-escala));
+        box-shadow:
+            0 34px 64px -26px rgb(66 50 34 / 0.36),
+            0 3px 9px rgb(66 50 34 / 0.14);
+    }
+    html.dobras .folha > .paper-stage::before {
+        background: var(--paper-front);
+    }
+    html.dobras .hero-pin .hero-visual {
+        min-height: min(var(--hero-height), max(420px, 50vw));
+    }
+    html.dobras .hero-pin .hero-relief {
+        mask-image:
+            radial-gradient(
+                circle at 50% 56%,
+                #000 calc(var(--vinco) * 140% - 14%),
+                transparent calc(var(--vinco) * 140%)
+            ),
+            linear-gradient(transparent, black 9% 86%, transparent);
+        mask-composite: intersect;
+    }
+
+    html.dobras:not([data-dobras]) .hero-pin :is([data-face], .hero-art),
+    html.dobras:not([data-dobras]):not(.dobras-ancora) :is(.site-header, .journey)[data-face],
+    html.dobras:not([data-dobras]):not(.dobras-ancora) :is(.site-header, .journey) [data-face] {
+        opacity: 0;
+    }
+    html.dobras [data-face]:not([data-aberta]) {
+        pointer-events: none;
+    }
+    html.dobras [data-face] {
+        transition-property: color, background-color, border-color, outline-color, fill, stroke;
+    }
+
+    @media (max-width: 670px) {
+        html.dobras .folha {
+            --folha-escala: 0.68;
+            display: block;
+        }
+        html.dobras .hero-pin .hero-visual {
+            height: 100%;
+            min-height: 0;
+            padding: clamp(14px, 3.2svh, 40px) max(18px, 5vw) clamp(10px, 2svh, 22px);
+        }
+        html.dobras .hero-pin .hero-art {
+            flex: 1 1 0;
+            min-height: 0;
+            aspect-ratio: auto;
+        }
+        html.dobras .hero-pin .hero-title {
+            font-size: clamp(30px, min(10vw, 6.4svh), 64px);
+        }
+        html.dobras .hero-pin .hero-description {
+            margin: min(13px, 1.6svh) 0;
+        }
+        html.dobras .hero-pin .hero-benefits li {
+            min-height: clamp(36px, 6svh, 47px);
+        }
+    }
+}

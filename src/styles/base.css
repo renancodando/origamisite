@@ -741,14 +741,6 @@ canvas {
     }
 }
 
-.site-header .logo-mark:not(img) {
-    transform: perspective(200px) rotateY(var(--mark-tilt, 0deg));
-    transform-origin: 14% 50%;
-}
-.hero:not(.hero-compact) .hero-benefits li {
-    transform: rotateX(calc((1 - var(--hero-open, 1)) * 32deg));
-    transform-origin: center bottom;
-}
 @media (min-width: 921px) and (prefers-reduced-motion: no-preference) {
     .commerce-chapter {
         min-height: min(111svh, 1080px);
@@ -767,7 +759,7 @@ canvas {
     pointer-events: none;
 }
 .hero:not(.hero-compact) .hero-relief {
-    opacity: calc(0.19 + var(--hero-open, 0.31) * 0.53);
+    opacity: 0.72;
     mask-image: linear-gradient(transparent, black 9% 86%, transparent);
 }
 .hero-demo-label {
@@ -794,12 +786,4 @@ canvas {
 }
 .hero-title-line:last-child {
     color: var(--primary);
-}
-@media (prefers-reduced-motion: no-preference) {
-    .hero:not(.hero-compact) .hero-title-line {
-        transform: rotateX(
-            calc(-43deg * clamp(0, 1 - var(--hero-open, 1) - (2 - var(--line)) * 0.13, 1))
-        );
-        transform-origin: center bottom;
-    }
 }

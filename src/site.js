@@ -10,8 +10,13 @@ import { features, getChapters } from './config/features.js';
 import { renderSections } from './sections/index.js';
 import { renderOverview } from './sections/overview.js';
 
-function navigation(items) {
-    return items.map(({ id, label }) => `<a href="#${id}" data-nav="${id}">${label}</a>`).join('');
+function navigation(items, faces = false) {
+    return items
+        .map(
+            ({ id, label }, index) =>
+                `<a href="#${id}" data-nav="${id}"${faces ? ` data-face="nav-${index + 1}"` : ''}>${label}</a>`,
+        )
+        .join('');
 }
 
 function header(items, brand) {
@@ -19,13 +24,13 @@ function header(items, brand) {
     const mark = logoUrl
         ? `<img class="logo-mark custom-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brand.logoAlt)}" style="--logo-aspect:${Number(brand.aspectRatio) || 1}">`
         : logoMark();
-    return `<header class="site-header">
+    return `<header class="site-header" data-face="cabecalho">
         <div class="header-inner">
-            <a class="brand" href="#inicio" aria-label="${escapeHtml(brand.name)} — Início">${mark}<span>${escapeHtml(brand.shortName)}</span></a>
-            <nav class="desktop-nav" aria-label="Navegação principal">${navigation(items)}</nav>
+            <a class="brand" href="#inicio" aria-label="${escapeHtml(brand.name)} — Início" data-face="marca">${mark.replace(/^<(\w+)/, '<$1 data-face="marca-logo"')}<span data-face="marca-nome">${escapeHtml(brand.shortName)}</span></a>
+            <nav class="desktop-nav" aria-label="Navegação principal">${navigation(items, true)}</nav>
             <div class="header-actions">
-                ${paperLink('Solicitar Orçamento', '#contato', { iconName: 'whatsapp' })}
-                <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="site-menu">${icon('menu')}</button>
+                ${paperLink('Solicitar Orçamento', '#contato', { iconName: 'whatsapp', face: 'cabecalho-cta' })}
+                <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="site-menu" data-face="menu">${icon('menu')}</button>
             </div>
         </div>
         <nav class="site-menu" id="site-menu" aria-label="Menu de navegação" hidden>${navigation(items)}</nav>
@@ -33,10 +38,10 @@ function header(items, brand) {
 }
 
 function ruler(items) {
-    return `<nav class="journey" aria-label="Progresso da transformação">
-        <p class="journey-count"><span data-journey-current>01</span>/<span>${String(items.length).padStart(2, '0')}</span></p>
-        <ol>${items.map(({ id, label }) => `<li><a href="#${id}" data-nav="${id}" aria-label="${label}"></a></li>`).join('')}</ol>
-        <span>Role para<br />explorar</span>${icon('mouse')}
+    return `<nav class="journey" aria-label="Progresso da transformação" data-face="regua">
+        <p class="journey-count" data-face="regua-contador"><span data-journey-current>01</span>/<span>${String(items.length).padStart(2, '0')}</span></p>
+        <ol data-face="regua-trilho">${items.map(({ id, label }) => `<li><a href="#${id}" data-nav="${id}" aria-label="${label}"></a></li>`).join('')}</ol>
+        <span data-face="regua-dica">Role para<br />explorar</span>${icon('mouse').replace('<svg', '<svg data-face="regua-mouse"')}
     </nav>`;
 }
 
@@ -65,7 +70,6 @@ export function renderSite(
     return `<div class="site" style='${escapeHtml(themeStyle(tokens))}'>
         <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
         ${header(chapters.slice(0, -1), brand)}
-        <div class="paper-stage" aria-hidden="true"><canvas class="paper-engine"></canvas></div>
         ${ruler(chapters)}
         <main id="conteudo" tabindex="-1">
             ${renderHero({ artwork, brand })}

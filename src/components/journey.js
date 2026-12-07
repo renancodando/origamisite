@@ -1,104 +1,86 @@
 // RNCWEB | OrigamiSite
-import { getScrollFrame, ramp, transitionAt } from '../animations/timeline.js';
+import { faixa, getScrollFrame, suave, suaveSaida } from '../animations/timeline.js';
 import { theme } from '../config/theme.js';
+import { criarFaces, marcarFluxo } from './dobras.js';
+import { criarEscultura } from './escultura.js';
+import { criarPassaro } from './passaro.js';
 
-const HERO_FOLDS = {
-    mountains: [754, 316, 0.13, 0.79, 79, 0],
-    tree: [145, 285, 0.15, 0.8, 74, -11],
-    flowers: [123, 118, 0.36, 0.9, 78, 0],
-    ribbon: [805, 205, 0.24, 0.82, 77, 15],
-    'base-back': [751, 314, 0.08, 0.63, 59, -8],
-    phone: [755, 251, 0.18, 0.81, 82, -9],
-    'phone-face': [756, 235, 0.31, 0.83, 67, 0],
-    'phone-mark': [787, 173, 0.35, 0.87, 79, 0],
-    'ribbon-front': [805, 205, 0.25, 0.8, 75, -6],
-    base: [755, 318, 0.03, 0.69, 65, 7],
-    crane: [1088, 96, 0.29, 0.86, 77, 14],
-    'crane-wing': [1084, 88, 0.43, 0.92, 83, -2],
-};
-
-function selectPanelPose(frame, id) {
-    if (frame.from === frame.to) return frame.from === id ? 1 : 0;
-    if (frame.from === 'entrada' && id === 'inicio') return frame.t;
-    const phases = transitionAt(frame.t);
-    if (frame.from === id) return phases.outgoing;
-    if (frame.to === id) return phases.incoming;
-    return 0;
-}
-
-function mountHeroFolds(root) {
-    const hero = root.querySelector('#inicio');
-    const art = [...hero.querySelectorAll('[data-hero-fold]')]
-        .map((node) => [node, HERO_FOLDS[node.dataset.heroFold]])
-        .filter(([, values]) => values);
-    const logomark = root.querySelector('.site-header .logo-mark:not(img)');
-
-    return (pose, markPose = 1) => {
-        for (const [node, [x, y, start, end, maxTilt, maxYaw]] of art) {
-            const angle = 1 - ramp(pose, start, end);
-            const tilt = (angle * maxTilt * Math.PI) / 180;
-            const yaw = (angle * maxYaw * Math.PI) / 180;
-            const a = Math.cos(yaw);
-            const c = Math.sin(tilt) * Math.sin(yaw);
-            const d = Math.cos(tilt);
-            node.setAttribute(
-                'transform',
-                `matrix(${a} 0 ${c} ${d} ${x - a * x - c * y} ${y - d * y})`,
-            );
-        }
-        hero.style.setProperty('--hero-open', pose.toFixed(4));
-        if (logomark) logomark.style.setProperty('--mark-tilt', `${(1 - markPose) * -36}deg`);
-    };
-}
+// trilho fixado da hero: formação, leitura e desmontagem, em frações do trecho preso
+const FORMACAO = 0.6;
+const LEITURA = 0.1;
+const DOLLY = 0.14;
 
 export function mountJourney(root) {
-    const stage = root.querySelector('.paper-stage');
-    const canvas = stage.querySelector('canvas');
+    const html = document.documentElement;
     const header = root.querySelector('.site-header');
+    const hero = root.querySelector('#inicio');
+    const pin = hero.querySelector('.hero-pin');
+    const folha = pin.querySelector('.folha');
+    const stage = folha.querySelector('.paper-stage');
+    const canvas = stage.querySelector('canvas');
+    const relevo = hero.querySelector('.hero-relief');
     const chapters = [...root.querySelectorAll('main > [data-chapter]')];
     const indexed = new Map(chapters.map((chapter, i) => [chapter.dataset.chapter, i]));
     const links = root.querySelectorAll('[data-nav]');
     const counter = root.querySelector('[data-journey-current]');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const foldHero = mountHeroFolds(root);
+    const panorama = root.querySelector('#transformacao .hero-compact');
+
+    marcarFluxo(root);
+    const faces = criarFaces(root, { heroi: hero });
+    const escultura = criarEscultura(hero.querySelector('.hero-art svg'));
+    const esculturaFinal = criarEscultura(panorama?.querySelector('.hero-art svg'));
+    const passaro = criarPassaro(root);
+
+    const medida = { y0: 0, trecho: 1, formacao: 1, leitura: 0, saida: 1, fimHeroi: 0 };
+    const viewport = { largura: innerWidth, altura: innerHeight };
     let stops = [];
+    let cabecalho = 0;
+    let maximo = 0;
+    let escala = 0.56;
     let engine;
     let enginePromise;
-    let startScheduled = false;
     let lastY = -1;
     let lastFrame;
     let lastActive;
-    let painted = [];
     let scheduled = 0;
     let needsMeasures = true;
-    let viewportWidth = innerWidth;
-    let viewportHeight = innerHeight;
     let preserveProgress = false;
+    let focadas = [];
+    let estado = { uForma: 0, uSaida: 0 };
 
     function measure() {
         const y = scrollY;
-        const headerHeight = header.getBoundingClientRect().height;
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+        viewport.largura = innerWidth;
+        viewport.altura = innerHeight;
+        cabecalho = header.offsetHeight;
+        maximo = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+        const topoHeroi = faces.topoNoDocumento(hero);
+        medida.y0 = Math.max(0, topoHeroi - cabecalho);
+        medida.trecho = Math.max(1, hero.offsetHeight - pin.offsetHeight);
+        medida.formacao = medida.trecho * FORMACAO;
+        medida.leitura = medida.trecho * LEITURA;
+        medida.saida = Math.max(1, medida.trecho - medida.formacao - medida.leitura);
+        medida.fimHeroi = topoHeroi + hero.offsetHeight;
+        escala = parseFloat(getComputedStyle(folha).getPropertyValue('--folha-escala')) || 0.56;
         const next = chapters.map((chapter) => ({
             id: chapter.dataset.chapter,
             y: Math.max(
                 0,
-                Math.min(
-                    maxScroll,
-                    Math.round(chapter.getBoundingClientRect().top + y - headerHeight),
-                ),
+                Math.min(maximo, Math.round(faces.topoNoDocumento(chapter) - cabecalho)),
             ),
         }));
         if (!reduced.matches && next.length > 1) {
-            const entryLength = Math.max(1, Math.min(innerHeight * 0.63, next[1].y * 0.65));
-            next[0] = { id: 'inicio', y: entryLength };
-            next.unshift({ id: 'entrada', y: 0 });
+            next[0] = { id: 'inicio', y: Math.round(medida.y0 + medida.formacao) };
+            next.unshift({ id: 'entrada', y: medida.y0 });
         }
         stops = next;
+        faces.medir(viewport);
+        passaro.medir({ y, cabecalho, viewport });
         if (
             preserveProgress &&
             lastFrame &&
-            !root.querySelector('input:focus, select:focus, textarea:focus')
+            !root.querySelector(':is(input, select, textarea):focus')
         ) {
             const start = stops.find((stop) => stop.id === lastFrame.from);
             const end = stops.find((stop) => stop.id === lastFrame.to);
@@ -108,10 +90,33 @@ export function mountJourney(root) {
         preserveProgress = false;
         needsMeasures = false;
         lastY = -1;
-        if (engine) {
-            const bounds = canvas.getBoundingClientRect();
-            engine.resize(bounds.width, bounds.height);
+        if (engine) engine.resize(canvas.clientWidth, canvas.clientHeight);
+    }
+
+    function pintarFolha(uForma) {
+        const k = suaveSaida(faixa(uForma, 0, DOLLY));
+        if (k >= 1) {
+            folha.style.transform = 'none';
+            folha.style.boxShadow = 'none';
+            return;
         }
+        const resto = 1 - k;
+        folha.style.transform = `translateY(${(-cabecalho / 2) * resto}px) perspective(1600px) rotateX(${9 * resto}deg) scale(${escala + (1 - escala) * k})`;
+        folha.style.boxShadow = `0 ${34 * resto}px ${64 * resto}px -${26 * resto}px rgb(66 50 34 / ${0.36 * resto}), 0 ${3 * resto}px ${9 * resto}px rgb(66 50 34 / ${0.14 * resto})`;
+    }
+
+    function quadroDoMotor(uForma, uSaida) {
+        if (uSaida > 0) {
+            return [
+                { from: 'entrada', to: 'inicio', t: 1 - uSaida, progress: 0 },
+                { formacao: 1 - 0.68 * suave(uSaida), memoria: 1 },
+            ];
+        }
+        if (uForma >= 1) return [{ from: 'inicio', to: 'inicio', t: 1, progress: 0 }, {}];
+        return [
+            { from: 'entrada', to: 'inicio', t: uForma, progress: 0 },
+            { formacao: suave(faixa(uForma, 0.015, 0.16)), memoria: uForma },
+        ];
     }
 
     function paint() {
@@ -119,24 +124,16 @@ export function mountJourney(root) {
         if (document.hidden) return;
         if (needsMeasures) measure();
         const y = scrollY;
-        if (y > 0 && stage.dataset.engine === 'pending' && !startScheduled) {
-            startScheduled = true;
-            if ('requestIdleCallback' in window)
-                window.requestIdleCallback(loadEngine, { timeout: 500 });
-            else setTimeout(loadEngine, 0);
-        }
         if (y === lastY) return;
         lastY = y;
         const frame = getScrollFrame(y, stops);
-        const { from, to, t, progress } = frame;
         lastFrame = frame;
+        stage.dataset.from = frame.from;
+        stage.dataset.to = frame.to;
+        stage.dataset.pose = frame.t.toFixed(5);
+        stage.dataset.progress = frame.progress.toFixed(5);
 
-        stage.dataset.from = from;
-        stage.dataset.to = to;
-        stage.dataset.pose = t.toFixed(5);
-        stage.dataset.progress = progress.toFixed(5);
-
-        const activePose = t >= 0.85 ? to : from;
+        const activePose = frame.t >= 0.85 ? frame.to : frame.from;
         const current = activePose === 'entrada' ? 'inicio' : activePose;
         if (current !== lastActive) {
             lastActive = current;
@@ -146,31 +143,33 @@ export function mountJourney(root) {
                 else link.removeAttribute('aria-current');
             }
         }
-        if (!reduced.matches) {
-            const heroPose = selectPanelPose(frame, 'inicio');
-            const mobile = innerWidth <= 670;
-            if (from === 'entrada') {
-                foldHero((mobile ? 0.44 : 0.31) + (mobile ? 0.56 : 0.69) * heroPose, heroPose);
-            } else if (from === 'inicio' || to === 'inicio') {
-                foldHero(heroPose);
-            }
-            const moving = new Set([from, to]);
-            for (const id of new Set([...painted, ...moving])) {
-                const chapter = chapters[indexed.get(id)];
-                if (!chapter) continue;
-                const pose = selectPanelPose(frame, id);
-                const nextVisible = id === from || id === to;
-                chapter.style.setProperty('--chapter-open', nextVisible ? pose.toFixed(4) : '1');
-                if (id === 'transformacao') {
-                    chapter.style.setProperty(
-                        '--overview-open',
-                        nextVisible ? pose.toFixed(4) : '1',
-                    );
-                }
-            }
-            painted = [...moving];
+
+        const reduzido = reduced.matches;
+        const relativo = y - medida.y0;
+        const uForma = reduzido ? 1 : faixa(relativo, 0, medida.formacao);
+        const uSaida = reduzido
+            ? 0
+            : faixa(relativo, medida.formacao + medida.leitura, medida.trecho);
+        estado = {
+            reduzido,
+            uForma,
+            uSaida,
+            y,
+            altura: viewport.altura,
+            cabecalho,
+            maximo,
+        };
+        if (!reduzido) {
+            pintarFolha(uForma);
+            relevo?.style.setProperty('--vinco', suave(faixa(uForma, 0.03, 0.3)).toFixed(4));
         }
-        if (engine && !reduced.matches) engine.render(frame);
+        faces.pintar(estado);
+        escultura.pintar(estado);
+        const panoramaFace = faces.cadeia(panorama?.querySelector('.hero-art'))[0];
+        esculturaFinal.pintar({ reduzido, uForma: panoramaFace ? panoramaFace.q : 1, uSaida: 0 });
+        passaro.pintar({ ...estado, stops, frame, medida });
+        if (engine && !reduzido && y < medida.fimHeroi)
+            engine.render(...quadroDoMotor(uForma, uSaida));
     }
 
     function schedule() {
@@ -179,21 +178,30 @@ export function mountJourney(root) {
 
     function requestMeasure() {
         needsMeasures = true;
+        lastY = -1;
         schedule();
     }
 
     function onViewportResize() {
         preserveProgress ||=
-            innerWidth !== viewportWidth || Math.abs(innerHeight - viewportHeight) > 130;
-        viewportWidth = innerWidth;
-        viewportHeight = innerHeight;
+            innerWidth !== viewport.largura || Math.abs(innerHeight - viewport.altura) > 130;
         requestMeasure();
     }
 
+    function criarMotor(createPaperEngine) {
+        if (reduced.matches || engine) return;
+        try {
+            engine = createPaperEngine(canvas, { theme });
+            engine.resize(canvas.clientWidth, canvas.clientHeight);
+            stage.dataset.engine = 'ready';
+            requestMeasure();
+        } catch {
+            stage.dataset.engine = 'fallback';
+        }
+    }
+
     function loadEngine() {
-        startScheduled = false;
         if (enginePromise || reduced.matches) return;
-        // A preferência pode mudar antes de o módulo terminar de carregar.
         if (
             !canvas.getContext('webgl2', {
                 alpha: true,
@@ -205,32 +213,65 @@ export function mountJourney(root) {
             return;
         }
         stage.dataset.engine = 'loading';
+        const ocioso = (tarefa) =>
+            'requestIdleCallback' in window
+                ? window.requestIdleCallback(tarefa, { timeout: 900 })
+                : setTimeout(tarefa, 0);
         enginePromise = import('../engine/index.js')
-            .then(({ createPaperEngine }) => {
-                if (reduced.matches) return;
-                engine = createPaperEngine(canvas, { theme });
-                stage.dataset.engine = 'ready';
-                requestMeasure();
-            })
+            .then(({ createPaperEngine }) => ocioso(() => criarMotor(createPaperEngine)))
             .catch(() => {
                 stage.dataset.engine = 'fallback';
             });
     }
 
+    function preCarregar() {
+        removeEventListener('scroll', preCarregar);
+        if ('requestIdleCallback' in window)
+            window.requestIdleCallback(loadEngine, { timeout: 2400 });
+        else setTimeout(loadEngine, 600);
+    }
+
+    function alvoDaFormacao(cadeia) {
+        const fins = [];
+        const visitar = (face) => {
+            if (face.tipo === 'fluxo') return;
+            fins.push(face.fase[1]);
+            face.filhos.forEach(visitar);
+        };
+        cadeia.forEach(visitar);
+        const fim = estado.uSaida > 0 ? 1 : Math.max(...fins);
+        return Math.round(medida.y0 + medida.formacao * fim) + 1;
+    }
+
+    root.addEventListener('focusin', (event) => {
+        if (reduced.matches) return;
+        const cadeia = faces.cadeia(event.target);
+        for (const face of focadas) face.forcada = false;
+        focadas = cadeia.filter((face) => face.tipo === 'fluxo');
+        for (const face of focadas) face.forcada = true;
+        const presas = cadeia.filter((face) => face.tipo !== 'fluxo');
+        if (presas.length && presas.some((face) => !face.aberta)) {
+            const alvo = alvoDaFormacao(presas);
+            requestAnimationFrame(() => scrollTo({ top: alvo, behavior: 'instant' }));
+        }
+        requestMeasure();
+    });
+    root.addEventListener('focusout', () => {
+        for (const face of focadas) face.forcada = false;
+        focadas = [];
+        requestMeasure();
+    });
+
     reduced.addEventListener('change', () => {
         if (reduced.matches) {
             stage.dataset.engine = 'reduced';
-            foldHero(1);
-            for (const chapter of chapters) {
-                chapter.style.removeProperty('--chapter-open');
-                chapter.style.removeProperty('--overview-open');
-            }
-        } else {
-            if (engine) stage.dataset.engine = 'ready';
-            else {
-                enginePromise = undefined;
-                stage.dataset.engine = 'pending';
-            }
+            folha.style.transform = '';
+            folha.style.boxShadow = '';
+        } else if (engine) stage.dataset.engine = 'ready';
+        else {
+            enginePromise = undefined;
+            stage.dataset.engine = 'pending';
+            preCarregar();
         }
         requestMeasure();
     });
@@ -244,15 +285,29 @@ export function mountJourney(root) {
             reduced.matches
         )
             return;
-        const hero = stops.find((stop) => stop.id === 'inicio');
-        if (!hero) return;
+        const inicio = stops.find((stop) => stop.id === 'inicio');
+        if (!inicio) return;
         event.preventDefault();
         history.pushState(null, '', '#inicio');
-        scrollTo({ top: hero.y, behavior: 'instant' });
+        scrollTo({ top: inicio.y + 1, behavior: 'instant' });
         root.querySelector('#inicio h1').focus({ preventScroll: true });
     });
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', onViewportResize, { passive: true });
+
+    new MutationObserver((registros) => {
+        if (
+            !registros.some(
+                (registro) => registro.addedNodes.length || registro.removedNodes.length,
+            )
+        )
+            return;
+        marcarFluxo(root);
+        faces.varrer();
+        requestMeasure();
+    }).observe(root.querySelector('main'), { childList: true, subtree: true });
+
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('scroll', preCarregar, { passive: true });
+    addEventListener('resize', onViewportResize, { passive: true });
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) requestMeasure();
     });
@@ -264,4 +319,6 @@ export function mountJourney(root) {
     stage.dataset.engine = reduced.matches ? 'reduced' : 'pending';
     measure();
     paint();
+    html.dataset.dobras = 'ativo';
+    if (!reduced.matches) requestAnimationFrame(() => requestAnimationFrame(preCarregar));
 }

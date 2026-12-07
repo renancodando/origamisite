@@ -33,7 +33,7 @@ export function mountJourney(root) {
     const faces = criarFaces(root, { heroi: hero });
     const escultura = criarEscultura(hero.querySelector('.hero-art svg'));
     const esculturaFinal = criarEscultura(panorama?.querySelector('.hero-art svg'));
-    const passaro = criarPassaro(root);
+    const passaro = criarPassaro(root, schedule);
 
     const medida = { y0: 0, trecho: 1, formacao: 1, leitura: 0, saida: 1, fimHeroi: 0 };
     const viewport = { largura: innerWidth, altura: innerHeight };
@@ -121,12 +121,15 @@ export function mountJourney(root) {
         ];
     }
 
-    function paint() {
+    function paint(agora = performance.now()) {
         scheduled = 0;
         if (document.hidden) return;
         if (needsMeasures) measure();
         const y = scrollY;
-        if (y === lastY) return;
+        if (y === lastY) {
+            passaro.avancar(agora);
+            return;
+        }
         lastY = y;
         const frame = getScrollFrame(y, stops);
         lastFrame = frame;
@@ -169,7 +172,7 @@ export function mountJourney(root) {
         escultura.pintar(estado);
         const panoramaFace = faces.cadeia(panorama?.querySelector('.hero-art'))[0];
         esculturaFinal.pintar({ reduzido, uForma: panoramaFace ? panoramaFace.q : 1, uSaida: 0 });
-        passaro.pintar({ ...estado, stops, frame, medida });
+        passaro.pintar({ ...estado, frame }, agora);
         if (engine && !reduzido && y < medida.fimHeroi)
             engine.render(...quadroDoMotor(uForma, uSaida));
     }

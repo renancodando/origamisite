@@ -1,5 +1,7 @@
 import { faixa, suave } from '../animations/timeline.js';
 import { matrizDeDobra } from './escultura.js';
+import { criarAmbiente } from './passaro/ambiente.js';
+import { criarVoo, limitar } from './passaro/voo.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const PE = [1060, 110];
@@ -80,71 +82,6 @@ function lerPontos(d, desloca = [0, 0]) {
     return caminhos;
 }
 
-function catmullRom(pontos, u) {
-    const segmentos = pontos.length - 1;
-    const escala = Math.min(segmentos - 1e-9, Math.max(0, u * segmentos));
-    const i = Math.floor(escala);
-    const t = escala - i;
-    const p0 = pontos[Math.max(0, i - 1)];
-    const p1 = pontos[i];
-    const p2 = pontos[i + 1];
-    const p3 = pontos[Math.min(segmentos, i + 2)];
-    const ponto = [];
-    const tangente = [];
-    for (let k = 0; k < 3; k += 1) {
-        const a = 2 * p1[k];
-        const b = p2[k] - p0[k];
-        const c = 2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k];
-        const e = -p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k];
-        ponto.push(0.5 * (a + b * t + c * t * t + e * t * t * t));
-        tangente.push(0.5 * (b + 2 * c * t + 3 * e * t * t));
-    }
-    return [ponto, tangente];
-}
-
-const misturar = (a, b, t) => a + (b - a) * t;
-// direita fica perto de 0 e esquerda perto de -π: qualquer virada passa pelas costas, nunca pula
-const desdobrar = (angulo) => (angulo > Math.PI / 2 ? angulo - 2 * Math.PI : angulo);
-
-// o grou é plano: de costas vira um palito, então o rumo segue o voo com no máximo ~47° de profundidade
-function rumoDoVoo(de, para, dx, [vx, , vz], decolagem, aproximacao, largura) {
-    const lado = Math.abs(dx) > largura * 0.12 ? Math.sign(dx) : Math.cos(de.rumo) >= 0 ? 1 : -1;
-    const plano = Math.hypot(vx, vz) || 1;
-    const frente = lado * Math.max(lado * vx, 0.55 * plano);
-    const voando = desdobrar(Math.atan2(0.6 * vz, frente));
-    const virada = misturar(desdobrar(de.rumo), voando, decolagem);
-    return misturar(virada, desdobrar(para.rumo), aproximacao);
-}
-
-// pousos: onde os pés tocam um apoio já formado
-function pousoNoTitulo(capitulo, viewport, cabecalho) {
-    const titulo = capitulo.querySelector('h2');
-    if (!titulo) return null;
-    const intervalo = document.createRange();
-    intervalo.selectNodeContents(titulo);
-    const texto = intervalo.getBoundingClientRect();
-    const largura = Math.min(150, Math.max(84, viewport.largura * 0.085));
-    const folga = 0.5 * largura + 18;
-    if (texto.width && viewport.largura - texto.right > largura + 36) {
-        return {
-            x: texto.right + folga,
-            y: texto.bottom - texto.height * 0.16,
-            largura,
-            rumo: Math.PI,
-        };
-    }
-    // título ocupa a linha inteira: pousa ao lado do número, medido pelo texto e não pelo bloco
-    intervalo.selectNodeContents(capitulo.querySelector('.chapter-number') ?? titulo);
-    const caixa = intervalo.getBoundingClientRect();
-    const menor = Math.min(largura, 96);
-    return {
-        x: Math.min(caixa.right + 0.5 * menor + 14, viewport.largura - 0.5 * menor - 8),
-        y: Math.max(caixa.bottom, cabecalho + menor * 0.62),
-        largura: menor,
-        rumo: Math.PI,
-    };
-}
-
 function pousoNoSvg(svg) {
     const matriz = svg?.getScreenCTM();
     if (!matriz) return null;
@@ -156,17 +93,31 @@ function pousoNoSvg(svg) {
     };
 }
 
-export function criarPassaro(raiz) {
+export function criarPassaro(raiz, solicitarQuadro, opcoes = {}) {
     const grou = raiz.querySelector('#inicio [data-grou]');
     const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
-    if (!grou) return { medir() {}, pintar() {}, estado: () => null };
+    if (!grou) return { medir() {}, pintar() {}, avancar() {} };
 
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'passaro');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
     svg.dataset.passaro = 'grou';
-    raiz.append(svg);
+    svg.dataset.autonomo = 'false';
+    const camada = document.createElement('div');
+    camada.className = 'passaro-camada';
+    camada.setAttribute('aria-hidden', 'true');
+    camada.append(svg);
+    raiz.append(camada);
+    const definicoes = document.createElementNS(NS, 'defs');
+    const mascara = document.createElementNS(NS, 'clipPath');
+    mascara.id = 'passaro-espaco-livre';
+    const recorte = document.createElementNS(NS, 'path');
+    mascara.append(recorte);
+    definicoes.append(mascara);
+    svg.append(definicoes);
+    const sensor = criarAmbiente(raiz, recorte);
+    const { ambiente } = sensor;
 
     const grupos = new Map();
     const poligonos = [];
@@ -258,153 +209,199 @@ export function criarPassaro(raiz) {
     for (const elemento of grou.querySelectorAll('[data-osso^="asa"]'))
         adicionar(elemento, elemento.dataset.osso, 1);
 
-    const pousos = new Map();
+    const heroi = raiz.querySelector('#inicio .hero-art svg');
+    const cursor = { x: 0, y: 0 };
     let viewport = { largura: innerWidth, altura: innerHeight };
-    let fixo = { y0: 0, trecho: 0 };
-    let topo = 0;
     let ultimo = null;
     let ultimaForma = '';
     let origem = [0, 0];
+    let voo = null;
+    let contexto = null;
+    let ultimoQuadro = 0;
+    let ultimaPintura = 0;
+    let ultimaLeitura = 0;
+    let medirAmbiente = true;
+    let larguraVoo = 0;
+    let apontou = false;
+    let aoChao = null;
+    let seloVoo = null;
+    let estadoAtivo = false;
+    let retornar = 0;
+    let encerrado = false;
 
-    function medir({ cabecalho, viewport: vp, medida, capitulos }) {
-        viewport = vp;
-        topo = cabecalho;
+    function apontar(evento) {
+        if (evento.pointerType === 'touch') return;
+        apontou = true;
+        cursor.x = evento.clientX;
+        cursor.y = evento.clientY;
+    }
+
+    function sair(evento) {
+        if (!evento.relatedTarget) apontou = false;
+    }
+
+    addEventListener('pointermove', apontar, { passive: true });
+    addEventListener('pointerout', sair, { passive: true });
+
+    function medir(dados) {
+        viewport = dados.viewport;
+        sensor.medir(dados);
+        medirAmbiente = true;
         ultimaForma = '';
-        if (!medida) return;
-        fixo = medida;
-        const html = document.documentElement;
-        html.classList.add('medindo');
-        const y = scrollY;
-        const heroi = raiz.querySelector('#inicio');
-        const pino = heroi.querySelector('.hero-pin');
-        const noHeroi = pousoNoSvg(heroi.querySelector('.hero-art svg'));
-        if (noHeroi) {
-            noHeroi.y += cabecalho - pino.getBoundingClientRect().top;
-            noHeroi.preso = true;
-            pousos.set('inicio', noHeroi);
-        }
-        for (const capitulo of capitulos) {
-            const id = capitulo.dataset.chapter;
-            if (id === 'inicio') continue;
-            const pouso =
-                id === 'transformacao'
-                    ? pousoNoSvg(capitulo.querySelector('.hero-compact .hero-art svg'))
-                    : pousoNoTitulo(capitulo, viewport, cabecalho);
-            if (!pouso) continue;
-            pouso.y += y;
-            pousos.set(id, pouso);
-        }
-        html.classList.remove('medindo');
     }
 
-    function naTela(id, y) {
-        const pouso = pousos.get(id) ?? pousos.get('inicio');
-        if (!pouso) return null;
-        if (pouso.preso) {
-            const solto = Math.max(0, y - (fixo.y0 + fixo.trecho));
-            return { ...pouso, y: pouso.y - solto };
-        }
-        return { ...pouso, y: pouso.y - y };
-    }
-
-    function fasesDo(stops, frame) {
-        const de = stops.find((stop) => stop.id === frame.from);
-        const para = stops.find((stop) => stop.id === frame.to);
-        const comprimento = Math.max(1, (para?.y ?? 0) - (de?.y ?? 0));
-        if (frame.from === 'inicio') {
-            const inicio = fixo.y0 + fixo.formacao + fixo.leitura;
-            const t0 = faixa(inicio, de.y, para.y);
-            const t1 = faixa(inicio + fixo.saida * 0.2, de.y, para.y);
-            return { de, para, comprimento, t: [t0, Math.max(t1, t0 + 0.02), 0.8, 0.95] };
-        }
-        return { de, para, comprimento, t: [0.08, 0.2, 0.8, 0.95] };
-    }
-
-    function pose({ stops, frame, uForma, y }) {
-        const base = {
-            nascer: 1,
-            x: 0,
-            y: 0,
-            z: 0,
-            largura: LARGURA_MODELO,
+    function ancora() {
+        const selo = pousoNoSvg(heroi);
+        if (!selo) return null;
+        return {
+            id: 'inicio-grou',
+            apoio: true,
             rumo: 0,
-            arfagem: 0,
-            amplitude: 0,
-            fase: 0,
-            pousado: 1,
-            etapa: 'repouso',
-            ancora: frame.from === 'entrada' ? 'inicio' : frame.from,
+            x: selo.x,
+            y: selo.y - selo.largura * 0.29,
+            largura: selo.largura,
+            superficie: selo.y,
         };
-        if (frame.from === 'entrada' || frame.from === frame.to) {
-            const id = frame.from === 'entrada' ? 'inicio' : frame.to;
-            const aqui = naTela(id, y);
-            if (!aqui) return null;
-            return {
-                ...base,
-                ...aqui,
-                chao: aqui,
-                ancora: id,
-                nascer: frame.from === 'entrada' ? uForma : 1,
-                etapa: frame.from === 'entrada' && uForma < 0.75 ? 'nascendo' : 'repouso',
-            };
-        }
-        const { de, comprimento, t: limites } = fasesDo(stops, frame);
-        const [t0, t1, t2, t3] = limites;
-        const t = frame.t;
-        if (t < t0) {
-            const partida = naTela(frame.from, y);
-            return { ...base, ...partida, chao: partida };
-        }
-        if (t >= t3) {
-            const chegada = naTela(frame.to, y);
-            return {
-                ...base,
-                ...chegada,
-                chao: chegada,
-                ancora: frame.to,
-                etapa: t < 1 ? 'pousando' : 'repouso',
-            };
-        }
-        const yInicio = de.y + comprimento * t0;
-        const yFim = de.y + comprimento * t3;
-        const a = naTela(frame.from, yInicio);
-        const b = naTela(frame.to, yFim);
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const h = viewport.altura;
-        // três segmentos: arqueia e afunda, cruza no fundo, volta à frente; x nunca anda para trás.
-        // apoios colados no cabeçalho não deixam subir, então o arco mergulha para dentro da página
-        const arco = Math.min(a.y, b.y) - topo > 0.3 * h ? -1 : 1;
-        const dentro = (valor) => Math.min(h * 0.82, Math.max(topo + h * 0.1, valor));
-        const controle = [
-            [a.x, a.y, 0],
-            [a.x + dx * 0.3, dentro(a.y + dy * 0.3 + arco * 0.22 * h), -720],
-            [a.x + dx * 0.72, dentro(a.y + dy * 0.72 + arco * 0.12 * h), -360],
-            [b.x, b.y, 0],
-        ];
-        const voo = faixa(t, t0, t3);
-        const u = voo * voo * (3 - 2 * voo);
-        const [ponto, tangente] = catmullRom(controle, u);
-        const decolagem = suave(faixa(t, t0, t1));
-        const aproximacao = suave(faixa(t, t2, t3));
-        const envelope = Math.min(decolagem, 1 - suave(faixa(t, t2 + (t3 - t2) * 0.5, t3)));
-        const meio = t < (t1 + t2) / 2;
-        const subida = Math.atan2(tangente[1], Math.hypot(tangente[0], tangente[2]) + 1e-6);
+    }
+
+    function estadoDeFormacao(u) {
+        const base = pousoNoSvg(heroi);
+        if (!base) return null;
         return {
             ...base,
-            x: ponto[0],
-            y: ponto[1],
-            z: ponto[2],
-            largura: misturar(a.largura, b.largura, u),
-            rumo: rumoDoVoo(a, b, dx, tangente, decolagem, aproximacao, viewport.largura),
-            arfagem: Math.max(-0.35, Math.min(0.3, subida * 0.55)) * envelope,
-            amplitude: envelope,
-            fase: 2 * Math.PI * 5 * voo,
-            pousado: 1 - envelope,
-            chao: naTela(meio ? frame.from : frame.to, y),
-            etapa: t < t1 ? 'decolando' : t < t2 ? 'voando' : 'aproximando',
-            ancora: meio ? frame.from : frame.to,
+            z: 0,
+            nascer: u,
+            arfagem: 0,
+            asa: 0,
+            ponta: 0,
+            cabeca: 0,
+            pescoco: 0,
+            cauda: 0,
+            corpo: 0,
+            pousado: 1,
+            chao: base,
+            etapa: u < 0.75 ? 'nascendo' : 'repouso',
+            ancora: 'inicio',
         };
+    }
+
+    function suspender() {
+        voo = null;
+        estadoAtivo = false;
+        ultimoQuadro = 0;
+        retornar = 0;
+        camada.style.clipPath = '';
+        svg.dataset.autonomo = 'false';
+    }
+
+    function dispose() {
+        encerrado = true;
+        suspender();
+        removeEventListener('pointermove', apontar);
+        removeEventListener('pointerout', sair);
+        removeEventListener('pagehide', sairDaPagina);
+        camada.remove();
+    }
+
+    function sairDaPagina(evento) {
+        if (!evento.persisted) dispose();
+        else ultimoQuadro = 0;
+    }
+
+    addEventListener('pagehide', sairDaPagina);
+
+    function atualizarAmbiente(agora, selo) {
+        if (selo && contexto.uSaida < 0.21) ambiente.origem = selo;
+        else ambiente.origem = null;
+        if (agora - ultimaLeitura < (medirAmbiente ? 110 : 900)) return;
+        sensor.quadro();
+        medirAmbiente = false;
+        ultimaLeitura = agora;
+    }
+
+    function avancar(agora, forcar = false) {
+        if (encerrado || !estadoAtivo || document.hidden) {
+            ultimoQuadro = 0;
+            return;
+        }
+        const voltando = contexto.uForma < 0.995;
+        const selo = voltando && contexto.uForma < 0.28 ? aoChao : (seloVoo ?? aoChao);
+        if (!voltando && selo && contexto.uSaida < 0.15) aoChao = selo;
+        atualizarAmbiente(agora, selo);
+        if (!voo) {
+            if (!ambiente.revisao) sensor.quadro();
+            const visivel =
+                selo &&
+                ambiente.origem === selo &&
+                selo.x > 0 &&
+                selo.x < viewport.largura &&
+                selo.y > ambiente.topo &&
+                selo.y < viewport.altura;
+            const ponto = visivel ? selo : (ambiente.pousos[0] ?? ambiente.alvos[0]);
+            if (!ponto) {
+                solicitarQuadro();
+                return;
+            }
+            if (visivel) ambiente.origem = selo;
+            voo = criarVoo({ origem: ponto, semente: opcoes.semente });
+            larguraVoo = visivel ? selo.largura : ambiente.tamanho;
+        }
+        const passo = ultimoQuadro ? (agora - ultimoQuadro) / 1000 : 0;
+        ultimoQuadro = agora;
+        const volta = voltando && selo ? selo : null;
+        if (voltando && !retornar) retornar = agora;
+        if (!voltando) retornar = 0;
+        const corpo = voo.avancar(passo, ambiente, apontou ? cursor : null, volta);
+        if (voltando && (!corpo.autonomia || agora - retornar > 2800)) {
+            suspender();
+            desenhar(estadoDeFormacao(contexto.uForma));
+            return;
+        }
+        if (forcar || agora - ultimaPintura > 32) {
+            ultimaPintura = agora;
+            const q = voltando ? limitar(1 - (agora - retornar) / 780) : 1;
+            const folha =
+                corpo.pouso?.id === 'inicio-grou' ? corpo.pouso.largura : ambiente.tamanho;
+            larguraVoo += (folha - larguraVoo) * 0.12;
+            const largura = larguraVoo * (1 + corpo.z * 0.14);
+            const chao = corpo.pouso ?? { x: corpo.x, y: corpo.y + largura * 0.64 };
+            camada.style.clipPath = 'url(#passaro-espaco-livre)';
+            svg.dataset.autonomo = String(!voltando);
+            const ancoraId = corpo.pouso?.id ?? contexto.frame.from;
+            desenhar({
+                ...corpo,
+                x: corpo.x,
+                y: corpo.y + largura * 0.29,
+                z: 0,
+                largura,
+                nascer: voltando ? Math.min(1, Math.max(contexto.uForma, 0.38 + q * 0.62)) : 1,
+                asa: corpo.asa * 0.84,
+                rumo: corpo.rumo,
+                arfagem: corpo.arfagem + corpo.inclinacao * 0.28,
+                chao: { x: chao.x, y: chao.superficie ?? chao.y, largura, rumo: corpo.rumo },
+                pousado: corpo.pouso ? 1 : 0,
+                etapa: corpo.estado,
+                ancora: ancoraId === 'inicio-grou' ? 'inicio' : ancoraId,
+            });
+        }
+        solicitarQuadro();
+    }
+
+    function pintar(atual, agora = performance.now()) {
+        if (encerrado) return;
+        contexto = atual;
+        if (reduzido.matches || atual.reduzido) {
+            suspender();
+            camada.hidden = true;
+            return;
+        }
+        camada.hidden = false;
+        medirAmbiente = true;
+        estadoAtivo = Boolean(voo) || atual.uForma >= 0.995;
+        if (estadoAtivo) {
+            seloVoo = ancora();
+            avancar(agora, true);
+        } else desenhar(estadoDeFormacao(atual.uForma));
     }
 
     function articular(p, poligono, estado, qOssos) {
@@ -421,19 +418,19 @@ export function criarPassaro(raiz) {
             }
         }
         const sinal = poligono.lado ? 1 : -1;
-        const batida =
-            160 * (Math.PI / 180) * estado.amplitude * (0.5 - 0.5 * Math.cos(estado.fase));
-        const atraso = 26 * (Math.PI / 180) * estado.amplitude * Math.sin(estado.fase - 1.1);
-        if (poligono.osso === 'asa-ponta') ponto = girarEixo(ponto, EIXO_PONTA, sinal * atraso);
-        if (poligono.osso.startsWith('asa')) ponto = girarEixo(ponto, EIXO_ASA, sinal * batida);
-        const aceno = estado.amplitude * Math.sin(estado.fase);
+        if (poligono.osso === 'asa-ponta')
+            ponto = girarEixo(ponto, EIXO_PONTA, sinal * estado.ponta);
+        if (poligono.osso.startsWith('asa'))
+            ponto = girarEixo(
+                ponto,
+                EIXO_ASA,
+                sinal * estado.asa + poligono.lado * 0.1 * Number(Boolean(voo)),
+            );
         if (poligono.osso === 'cabeca' || poligono.osso === 'pescoco') {
-            ponto = girarPlano(ponto, JUNTA_PESCOCO, (-4 * aceno * Math.PI) / 180);
-            if (poligono.osso === 'cabeca')
-                ponto = girarPlano(ponto, JUNTA_CABECA, (6 * aceno * Math.PI) / 180);
+            ponto = girarPlano(ponto, JUNTA_PESCOCO, estado.pescoco);
+            if (poligono.osso === 'cabeca') ponto = girarPlano(ponto, JUNTA_CABECA, estado.cabeca);
         }
-        if (poligono.osso === 'cauda')
-            ponto = girarPlano(ponto, JUNTA_CAUDA, (5 * aceno * Math.PI) / 180);
+        if (poligono.osso === 'cauda') ponto = girarPlano(ponto, JUNTA_CAUDA, estado.cauda);
         // a sombra fica no apoio enquanto o corpo sobe
         const sombra = poligono.osso === 'sombra';
         const lugar = sombra ? (estado.chao ?? estado) : estado;
@@ -458,16 +455,11 @@ export function criarPassaro(raiz) {
         return [cx + (x - cx) * s, cy + (y - cy) * s];
     }
 
-    function pintar(contexto) {
-        if (reduzido.matches || contexto.reduzido) {
-            svg.style.display = 'none';
-            return;
-        }
-        svg.style.display = '';
-        const estado = pose(contexto);
-        ultimo = estado;
+    function desenhar(estado) {
         if (!estado) return;
+        ultimo = estado;
         svg.dataset.etapa = estado.etapa;
+        svg.dataset.posicao = `${estado.x.toFixed(1)},${estado.y.toFixed(1)}`;
         svg.dataset.ancora = estado.ancora;
         // pousado e plano (z = 0) a projeção vira identidade: se só o apoio andou, basta transladar a camada
         const chao = estado.chao ?? estado;
@@ -475,7 +467,11 @@ export function criarPassaro(raiz) {
             estado.nascer,
             estado.rumo,
             estado.arfagem,
-            estado.amplitude,
+            estado.asa,
+            estado.ponta,
+            estado.cabeca,
+            estado.cauda,
+            estado.pescoco,
             estado.largura,
             estado.z,
             estado.pousado,
@@ -486,7 +482,7 @@ export function criarPassaro(raiz) {
         ]
             .map((valor) => Math.round(valor * 1e4))
             .join();
-        if (forma === ultimaForma && estado.z === 0 && estado.amplitude === 0) {
+        if (forma === ultimaForma && estado.z === 0 && estado.asa === 0) {
             svg.style.transform = `translate(${estado.x - origem[0]}px, ${estado.y - origem[1]}px)`;
             return;
         }
@@ -559,8 +555,8 @@ export function criarPassaro(raiz) {
             return Math.abs(da - db) > 2 ? da - db : a.ordem - b.ordem;
         });
         ordem.forEach((item, indice) => {
-            if (svg.children[indice] !== item.el)
-                svg.insertBefore(item.el, svg.children[indice] ?? null);
+            if (svg.children[indice + 1] !== item.el)
+                svg.insertBefore(item.el, svg.children[indice + 1] ?? null);
         });
     }
 
@@ -568,7 +564,8 @@ export function criarPassaro(raiz) {
         medir,
         pintar,
         estado: () => ultimo,
-        pousos,
+        avancar,
+        dispose,
     };
 }
 // RNCWEB · pássaro articulado

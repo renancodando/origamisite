@@ -30,6 +30,13 @@ html.medindo [data-face],
 html.medindo .folha {
     transform: none !important;
 }
+.passaro-camada {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: clip;
+}
 .passaro {
     position: fixed;
     inset: 0;

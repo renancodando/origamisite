@@ -38,6 +38,7 @@ html.medindo .folha {
     height: 100%;
     overflow: visible;
     pointer-events: none;
+    will-change: transform;
 }
 
 @media (prefers-reduced-motion: no-preference) {

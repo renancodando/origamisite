@@ -263,10 +263,13 @@ export function criarPassaro(raiz) {
     let fixo = { y0: 0, trecho: 0 };
     let topo = 0;
     let ultimo = null;
+    let ultimaForma = '';
+    let origem = [0, 0];
 
     function medir({ cabecalho, viewport: vp, medida, capitulos }) {
         viewport = vp;
         topo = cabecalho;
+        ultimaForma = '';
         if (!medida) return;
         fixo = medida;
         const html = document.documentElement;
@@ -464,11 +467,35 @@ export function criarPassaro(raiz) {
         const estado = pose(contexto);
         ultimo = estado;
         if (!estado) return;
+        svg.dataset.etapa = estado.etapa;
+        svg.dataset.ancora = estado.ancora;
+        // pousado e plano (z = 0) a projeção vira identidade: se só o apoio andou, basta transladar a camada
+        const chao = estado.chao ?? estado;
+        const forma = [
+            estado.nascer,
+            estado.rumo,
+            estado.arfagem,
+            estado.amplitude,
+            estado.largura,
+            estado.z,
+            estado.pousado,
+            chao.x - estado.x,
+            chao.y - estado.y,
+            chao.rumo,
+            chao.largura,
+        ]
+            .map((valor) => Math.round(valor * 1e4))
+            .join();
+        if (forma === ultimaForma && estado.z === 0 && estado.amplitude === 0) {
+            svg.style.transform = `translate(${estado.x - origem[0]}px, ${estado.y - origem[1]}px)`;
+            return;
+        }
+        ultimaForma = forma;
+        origem = [estado.x, estado.y];
+        svg.style.transform = '';
         const qOssos = {};
         for (const [osso, { nasce }] of Object.entries(OSSOS))
             qOssos[osso] = suave(faixa(estado.nascer, ...nasce));
-        svg.dataset.etapa = estado.etapa;
-        svg.dataset.ancora = estado.ancora;
         const profundidade = new Map();
         for (const poligono of poligonos) {
             const visivel =

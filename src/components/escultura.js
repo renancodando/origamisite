@@ -174,8 +174,9 @@ const LUZ = [-0.55 / NORMA_DA_LUZ, -0.74 / NORMA_DA_LUZ, 0.77 / NORMA_DA_LUZ];
 const AMBIENTE = 0.74;
 const DIFUSA = 0.26;
 const REPOUSO = AMBIENTE + DIFUSA * LUZ[2];
-// câmera a distância finita: a aba que vem na direção de quem olha cresce, a que se afasta encolhe
-const FOCO = 1400;
+// câmera a distância finita: a aba que vem na direção de quem olha cresce, a que se afasta encolhe.
+// 2400 u é ~1,5 largura da arte, o olho de quem está na frente da tela; 1400 virava grande-angular
+const FOCO = 2400;
 // cada camada dobrada fica uma espessura acima da anterior; sem isso as abas empilhadas brigavam pela frente
 const ESPESSURA = 0.7;
 // fração da janela da parte em que a faceta-base se levanta antes das outras abrirem
@@ -364,6 +365,27 @@ function brilhoDe(normal) {
     return (AMBIENTE + DIFUSA * lambert) / REPOUSO;
 }
 
+function lerCor(texto) {
+    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(texto ?? '');
+    if (hex) {
+        const h = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
+        return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    }
+    const canais = /^rgba?\(([^)]+)\)$/
+        .exec(texto ?? '')?.[1]
+        .split(/[\s,/]+/)
+        .map(Number);
+    return canais?.length >= 3 && canais.slice(0, 3).every(Number.isFinite)
+        ? canais.slice(0, 3)
+        : null;
+}
+
+const tingir = (cor, brilho) =>
+    `rgb(${cor.map((canal) => Math.min(255, Math.round(canal * brilho))).join(' ')})`;
+
+const ehIdentidade = (m) =>
+    m === IDENTIDADE || m.every((v, i) => Math.abs(v - IDENTIDADE[i]) < 1e-9);
+
 function classificar(elemento) {
     const fill = elemento.getAttribute('fill') ?? '';
     if (fill.includes('hero-contact')) return 'sombra';
@@ -392,56 +414,82 @@ function prepararFaceta(elemento, ordem) {
         vinco: null,
         janela: [0, 1],
         m: IDENTIDADE,
-        verso: false,
+        assentada: true,
+        filtro: '',
     };
 }
 
-// cada aba se prende à aba anterior com quem divide a aresta mais longa; a primeira é a base da parte
-function montarArvore(facetas) {
-    for (let k = 1; k < facetas.length; k += 1) {
-        const faceta = facetas[k];
-        let melhor = null;
-        for (let p = 0; p < k; p += 1) {
-            for (const [u, v] of faceta.bordas) {
-                const comprimento = Math.hypot(v[0] - u[0], v[1] - u[1]);
-                if (comprimento < 2 || (melhor && comprimento <= melhor.comprimento)) continue;
-                if (naBorda(u, facetas[p].bordas) && naBorda(v, facetas[p].bordas))
-                    melhor = { p, u, v, comprimento };
+function arestaComum(aba, vizinha) {
+    let melhor = null;
+    for (const [u, v] of aba.bordas) {
+        const comprimento = Math.hypot(v[0] - u[0], v[1] - u[1]);
+        if (comprimento < 2 || (melhor && comprimento <= melhor.comprimento)) continue;
+        if (naBorda(u, vizinha.bordas) && naBorda(v, vizinha.bordas))
+            melhor = { u, v, comprimento };
+    }
+    return melhor;
+}
+
+function prender(faceta, pai, u, v) {
+    faceta.pai = pai;
+    faceta.vinco = vinco(u, unitario([v[0] - u[0], v[1] - u[1]]), faceta.centro);
+}
+
+// a árvore de vincos cresce da base para fora, em anéis: cada aba se prende à vizinha mais perto da base
+// e só abre quando a aba onde está dobrada já assentou; com abas abrindo sobre abas ainda girando,
+// a corrente virava um braço solto voando longe do desenho
+function montarArvore(facetas, raiz) {
+    const total = facetas.length;
+    const nivel = facetas.map((_, k) => (k === raiz ? 0 : -1));
+    const sequencia = total ? [raiz] : [];
+    let i = 0;
+    while (sequencia.length < total) {
+        if (i === sequencia.length) {
+            // ilha sem aresta em comum: prende pela borda mais perto da aba montada mais próxima
+            let ilha = null;
+            for (let k = 0; k < total; k += 1) {
+                if (nivel[k] >= 0) continue;
+                for (const p of sequencia) {
+                    const distancia = Math.hypot(
+                        facetas[p].centro[0] - facetas[k].centro[0],
+                        facetas[p].centro[1] - facetas[k].centro[1],
+                    );
+                    if (!ilha || distancia < ilha.distancia) ilha = { k, p, distancia };
+                }
             }
-        }
-        if (!melhor) {
-            // sem aresta em comum: a aba se prende pela borda mais perto da vizinha mais próxima
-            let p = 0;
-            let menor = Infinity;
-            for (let i = 0; i < k; i += 1) {
-                const distancia = Math.hypot(
-                    facetas[i].centro[0] - faceta.centro[0],
-                    facetas[i].centro[1] - faceta.centro[1],
-                );
-                if (distancia < menor) [p, menor] = [i, distancia];
-            }
-            const alvo = facetas[p].centro;
-            const [u, v] = faceta.bordas.reduce((perto, borda) =>
+            const alvo = facetas[ilha.p].centro;
+            const [u, v] = facetas[ilha.k].bordas.reduce((perto, borda) =>
                 distanciaAoSegmento(alvo, ...borda) < distanciaAoSegmento(alvo, ...perto)
                     ? borda
                     : perto,
             );
-            melhor = { p, u, v };
+            prender(facetas[ilha.k], ilha.p, u, v);
+            nivel[ilha.k] = nivel[ilha.p] + 1;
+            sequencia.push(ilha.k);
+            continue;
         }
-        faceta.pai = melhor.p;
-        faceta.vinco = vinco(
-            melhor.u,
-            unitario([melhor.v[0] - melhor.u[0], melhor.v[1] - melhor.u[1]]),
-            faceta.centro,
-        );
+        const p = sequencia[i];
+        i += 1;
+        for (let k = 0; k < total; k += 1) {
+            if (nivel[k] >= 0) continue;
+            const comum = arestaComum(facetas[k], facetas[p]);
+            if (!comum) continue;
+            prender(facetas[k], p, comum.u, comum.v);
+            nivel[k] = nivel[p] + 1;
+            sequencia.push(k);
+        }
     }
-    const resto = facetas.length - 1;
-    const largura = resto ? (1 - PE) * Math.min(1, 3 / resto) : 0;
-    facetas.forEach((faceta, k) => {
-        if (!k) return;
-        const inicio = PE + (1 - PE - largura) * ((k - 1) / Math.max(1, resto - 1));
-        faceta.janela = [inicio, inicio + largura];
-    });
+    const niveis = Math.max(0, ...nivel);
+    const passo = (1 - PE) / Math.max(1, niveis);
+    for (let anel = 1; anel <= niveis; anel += 1) {
+        const irmas = sequencia.filter((k) => nivel[k] === anel);
+        irmas.forEach((k, ordem) => {
+            const atraso = irmas.length > 1 ? (0.3 * passo * ordem) / (irmas.length - 1) : 0;
+            const inicio = PE + (anel - 1) * passo + atraso;
+            facetas[k].janela = [inicio, inicio + 0.7 * passo];
+        });
+    }
+    return sequencia;
 }
 
 function dobradicaDaParte(elemento, id) {
@@ -476,7 +524,18 @@ function montarParte(elemento) {
     const base = vinco(regra.a, unitario(d), meio);
     if (/^folha-\d+-a$/.test(id)) Object.assign(base, vinco(regra.a, [0, 1], [-1, 0]));
     if (/^folha-\d+-b$/.test(id)) Object.assign(base, vinco(regra.a, [0, 1], [1, 0]));
-    montarArvore(facetas);
+    // a raiz é a aba na própria dobradiça da parte: a tira abre para os dois lados a partir dali,
+    // em vez de ficar sanfonada numa ponta do desenho
+    const raiz = facetas.reduce(
+        (melhor, faceta, k) => {
+            const distancia = dentro(regra.a, faceta.contornos)
+                ? 0
+                : Math.hypot(faceta.centro[0] - regra.a[0], faceta.centro[1] - regra.a[1]);
+            return distancia < melhor.distancia ? { k, distancia } : melhor;
+        },
+        { k: 0, distancia: Infinity },
+    ).k;
+    const sequencia = montarArvore(facetas, raiz);
     for (const decalque of decalques) {
         const dono = facetas.findLast((faceta) => dentro(decalque.centro, faceta.contornos));
         decalque.dono = dono ?? facetas[0];
@@ -500,11 +559,13 @@ function montarParte(elemento) {
         mudou: false,
         filhos,
         facetas,
+        sequencia,
         decalques,
         sombras,
         pai: null,
         presa: null,
         ordemAtual: filhos,
+        chavesDeOrigem: new Map(filhos.map((filho, i) => [filho, i])),
         m: IDENTIDADE,
     };
 }
@@ -537,10 +598,84 @@ export function criarEscultura(svg) {
             );
     }
 
-    function projetar([x, y, z], perspectiva) {
-        if (!perspectiva) return [x, y];
-        const k = FOCO / (FOCO - z);
-        return [olho[0] + (x - olho[0]) * k, olho[1] + (y - olho[1]) * k];
+    // a luz da frente vai direto no fill: filter por faceta abria uma superfície de pintura para cada uma
+    const defs = svg?.querySelector('defs') ?? svg;
+    const paletas = new Map();
+    function paleta(id) {
+        if (paletas.has(id)) return paletas.get(id);
+        const original = svg.getElementById(id);
+        let fonte = original;
+        for (let passos = 0; fonte && !fonte.querySelector('stop') && passos < 4; passos += 1) {
+            const ref = fonte.getAttribute('href') ?? fonte.getAttribute('xlink:href');
+            fonte = ref?.startsWith('#') ? svg.getElementById(ref.slice(1)) : null;
+        }
+        const paradas = [...(fonte?.querySelectorAll('stop') ?? [])].map((stop) => {
+            const estilo = getComputedStyle(stop);
+            return {
+                offset: stop.getAttribute('offset') ?? '0',
+                cor: lerCor(estilo.stopColor),
+                opacidade: estilo.stopOpacity,
+            };
+        });
+        const dado =
+            paradas.length && paradas.every(({ cor }) => cor) ? { original, paradas } : null;
+        paletas.set(id, dado);
+        return dado;
+    }
+    for (const parte of partes) {
+        for (const faceta of parte.facetas) {
+            const ref = /^url\(#([^)]+)\)$/.exec(faceta.original.fill ?? '')?.[1];
+            const cor = lerCor(faceta.original.fill);
+            faceta.tinta =
+                ref && paleta(ref)
+                    ? { gradiente: paleta(ref), id: `${ref}-luz-${parte.id}-${faceta.ordem}` }
+                    : cor && { cor };
+        }
+    }
+
+    function pintura(faceta, brilho) {
+        const { tinta } = faceta;
+        if (tinta.cor) return tingir(tinta.cor, brilho);
+        if (!tinta.clone) {
+            const clone = tinta.gradiente.original.cloneNode(false);
+            clone.id = tinta.id;
+            tinta.paradas = tinta.gradiente.paradas.map(({ offset, opacidade }) => {
+                const stop = document.createElementNS(svg.namespaceURI, 'stop');
+                stop.setAttribute('offset', offset);
+                if (opacidade !== '1') stop.setAttribute('stop-opacity', opacidade);
+                return clone.appendChild(stop);
+            });
+            defs.append(clone);
+            tinta.clone = clone;
+        }
+        const nivel = Math.round(brilho * 400);
+        if (nivel !== tinta.nivel) {
+            tinta.nivel = nivel;
+            tinta.gradiente.paradas.forEach(({ cor }, i) =>
+                tinta.paradas[i].setAttribute('stop-color', tingir(cor, brilho)),
+            );
+        }
+        return `url(#${tinta.id})`;
+    }
+
+    function caminho(segmentos, m, perspectiva) {
+        let texto = '';
+        for (const { c, p } of segmentos) {
+            texto += c;
+            for (let k = 0; k < p.length; k += 2) {
+                const x = p[k];
+                const y = p[k + 1];
+                let px = m[0] * x + m[1] * y + m[9];
+                let py = m[3] * x + m[4] * y + m[10];
+                if (perspectiva) {
+                    const f = FOCO / (FOCO - (m[6] * x + m[7] * y + m[11]));
+                    px = olho[0] + (px - olho[0]) * f;
+                    py = olho[1] + (py - olho[1]) * f;
+                }
+                texto += `${k ? ' ' : ''}${fixo(px)} ${fixo(py)}`;
+            }
+        }
+        return texto;
     }
 
     function afim(m, centro, perspectiva) {
@@ -563,41 +698,35 @@ export function criarEscultura(svg) {
 
     function desenhar(item, m, perspectiva, { frente, brilho }) {
         const { el, segmentos, original } = item;
-        if (segmentos) {
-            el.setAttribute(
-                'd',
-                segmentos
-                    .map(({ c, p }) => {
-                        if (c === 'Z') return 'Z';
-                        const pontos = [];
-                        for (let k = 0; k < p.length; k += 2)
-                            pontos.push(
-                                ...projetar(aplicar3d(m, [p[k], p[k + 1]]), perspectiva).map(fixo),
-                            );
-                        return c + pontos.join(' ');
-                    })
-                    .join(''),
-            );
-        } else el.setAttribute('transform', `matrix(${afim(m, item.centro, perspectiva)})`);
+        // plana no lugar de origem é o próprio desenho: não reescreve caminho nenhum
+        if (ehIdentidade(m)) {
+            if (!item.assentada) repousar(item);
+            return;
+        }
+        item.assentada = false;
+        if (segmentos) el.setAttribute('d', caminho(segmentos, m, perspectiva));
+        else el.setAttribute('transform', `matrix(${afim(m, item.centro, perspectiva)})`);
         if (item.tipo === 'decalque') {
             if (frente) el.removeAttribute('visibility');
             else el.setAttribute('visibility', 'hidden');
             return;
         }
+        const neutra = Math.abs(brilho - 1) <= 0.004;
+        let filtro = '';
         // o verso é papel liso; a frente impressa só recebe a luz do ângulo
         if (segmentos) {
-            if (frente) {
-                if (original.fill === null) el.removeAttribute('fill');
-                else el.setAttribute('fill', original.fill);
-            } else el.setAttribute('fill', tomDoVerso(brilho));
-            el.style.filter =
-                frente && Math.abs(brilho - 1) > 0.004 ? `brightness(${brilho.toFixed(3)})` : '';
-        } else
-            el.style.filter = frente
-                ? Math.abs(brilho - 1) > 0.004
-                    ? `brightness(${brilho.toFixed(3)})`
-                    : ''
-                : `brightness(0) invert(0.96) sepia(0.12) brightness(${brilho.toFixed(3)})`;
+            const fill = !frente
+                ? tomDoVerso(brilho)
+                : neutra || !item.tinta
+                  ? original.fill
+                  : pintura(item, brilho);
+            if (fill === null) el.removeAttribute('fill');
+            else el.setAttribute('fill', fill);
+            if (frente && !neutra && !item.tinta) filtro = `brightness(${brilho.toFixed(3)})`;
+        } else if (!frente)
+            filtro = `brightness(0) invert(0.96) sepia(0.12) brightness(${brilho.toFixed(3)})`;
+        else if (!neutra) filtro = `brightness(${brilho.toFixed(3)})`;
+        if (filtro !== item.filtro) el.style.filter = item.filtro = filtro;
     }
 
     function repousar(item) {
@@ -606,8 +735,9 @@ export function criarEscultura(svg) {
             if (original[nome] === null) el.removeAttribute(nome);
             else if (original[nome] !== undefined) el.setAttribute(nome, original[nome]);
         }
-        el.style.filter = '';
+        if (item.filtro) el.style.filter = item.filtro = '';
         if (item.tipo === 'decalque') el.removeAttribute('visibility');
+        item.assentada = true;
     }
 
     function ordenar(parte, chaves) {
@@ -615,7 +745,13 @@ export function criarEscultura(svg) {
             (a, b) => (chaves.get(a) ?? 0) - (chaves.get(b) ?? 0),
         );
         if (desejada.every((filho, i) => filho === parte.ordemAtual[i])) return;
-        for (const filho of desejada) parte.el.append(filho);
+        // só sai do lugar quem mudou de camada: tirar e repor o grupo todo refazia o layout de cada filho
+        let seguinte = null;
+        for (let i = desejada.length - 1; i >= 0; i -= 1) {
+            const filho = desejada[i];
+            if (filho.nextElementSibling !== seguinte) parte.el.insertBefore(filho, seguinte);
+            seguinte = filho;
+        }
         parte.ordemAtual = desejada;
     }
 
@@ -634,30 +770,43 @@ export function criarEscultura(svg) {
                 Math.abs(luz.brilho - 1) > 0.004 ? `brightness(${luz.brilho.toFixed(3)})` : '';
             return;
         }
-        const chaves = new Map(parte.filhos.map((filho, i) => [filho, i]));
+        const chaves = new Map(parte.chavesDeOrigem);
         let emPe = true;
-        parte.facetas.forEach((faceta, k) => {
-            const aberta = k ? suave(faixa(q, ...faceta.janela)) : 1;
-            const pai = k ? parte.facetas[faceta.pai].m : parte.m;
-            faceta.m = k ? compor(pai, girar(faceta.vinco, 180 * (1 - aberta), ESPESSURA)) : pai;
-            const luz = encara(faceta.m, faceta.centro, perspectiva);
-            desenhar(faceta, faceta.m, perspectiva, luz);
-            const plana =
-                q >= 1 ||
-                (raiz >= 1 && faceta.m.every((v, i) => Math.abs(v - IDENTIDADE[i]) < 1e-9));
-            if (!plana) {
+        for (const k of parte.sequencia) {
+            const faceta = parte.facetas[k];
+            if (faceta.pai < 0) faceta.m = parte.m;
+            else {
+                const aberta = suave(faixa(q, ...faceta.janela));
+                faceta.m = compor(
+                    parte.facetas[faceta.pai].m,
+                    girar(faceta.vinco, 180 * (1 - aberta), ESPESSURA),
+                );
+            }
+            const plana = ehIdentidade(faceta.m);
+            desenhar(
+                faceta,
+                faceta.m,
+                perspectiva,
+                plana ? {} : encara(faceta.m, faceta.centro, perspectiva),
+            );
+            if (!(q >= 1 || (raiz >= 1 && plana))) {
                 emPe = false;
                 // quem está fora do plano fica na frente, na ordem da profundidade real
                 chaves.set(faceta.el, 1e6 + aplicar3d(faceta.m, faceta.centro)[2] * 1e3 + k * 1e-3);
             }
-        });
+        }
         for (const decalque of parte.decalques) {
             const { m } = decalque.dono;
-            desenhar(decalque, m, perspectiva, encara(m, decalque.dono.centro, perspectiva));
+            desenhar(
+                decalque,
+                m,
+                perspectiva,
+                ehIdentidade(m) ? {} : encara(m, decalque.dono.centro, perspectiva),
+            );
             const chave = chaves.get(decalque.dono.el);
             if (chave >= 1e6) chaves.set(decalque.el, chave + 1e-4);
         }
-        ordenar(parte, emPe ? new Map(parte.filhos.map((filho, i) => [filho, i])) : chaves);
+        ordenar(parte, emPe ? parte.chavesDeOrigem : chaves);
     }
 
     function repouso(parte) {
@@ -666,10 +815,10 @@ export function criarEscultura(svg) {
         parte.el.style.filter = '';
         for (const item of [...parte.facetas, ...parte.decalques]) {
             item.m = IDENTIDADE;
-            repousar(item);
+            if (!item.assentada) repousar(item);
         }
         for (const sombra of parte.sombras) sombra.el.style.opacity = '';
-        ordenar(parte, new Map(parte.filhos.map((filho, i) => [filho, i])));
+        ordenar(parte, parte.chavesDeOrigem);
     }
 
     function pintar({ uForma, uSaida, reduzido }) {

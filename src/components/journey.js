@@ -308,7 +308,10 @@ export function mountJourney(root) {
     });
 
     // carrossel, details e filtros mudam só um atributo: sem remedir, a face mostrada ficaria com a caixa antiga
-    new MutationObserver((registros) => {
+    new MutationObserver((todos) => {
+        // a escultura reordena facetas dentro do svg a cada quadro; remedir a página inteira por isso derrubava o fps
+        const registros = todos.filter(({ target }) => !(target instanceof SVGElement));
+        if (!registros.length) return;
         if (registros.some((registro) => registro.type === 'childList')) {
             marcarFluxo(root);
             faces.varrer();

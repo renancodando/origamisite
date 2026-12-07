@@ -50,7 +50,6 @@ export function mountJourney(root) {
     let estado = { uForma: 0, uSaida: 0 };
 
     function measure() {
-        const y = scrollY;
         viewport.largura = innerWidth;
         viewport.altura = innerHeight;
         cabecalho = header.offsetHeight;
@@ -76,7 +75,7 @@ export function mountJourney(root) {
         }
         stops = next;
         faces.medir(viewport);
-        passaro.medir({ y, cabecalho, viewport });
+        passaro.medir({ cabecalho, viewport, medida, capitulos: chapters });
         if (
             preserveProgress &&
             lastFrame &&

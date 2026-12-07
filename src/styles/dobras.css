@@ -26,6 +26,20 @@
     z-index: 1;
 }
 
+html.medindo [data-face],
+html.medindo .folha {
+    transform: none !important;
+}
+.passaro {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     html.dobras {
         background:
@@ -89,6 +103,9 @@
     html.dobras:not([data-dobras]):not(.dobras-ancora) :is(.site-header, .journey)[data-face],
     html.dobras:not([data-dobras]):not(.dobras-ancora) :is(.site-header, .journey) [data-face] {
         opacity: 0;
+    }
+    html.dobras [data-grou] {
+        display: none;
     }
     html.dobras [data-face]:not([data-aberta]) {
         pointer-events: none;

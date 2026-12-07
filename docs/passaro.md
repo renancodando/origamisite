@@ -84,9 +84,35 @@ uma semente controlada permite reproduzir trajetórias, pousos e regressões.
 ORIGAMI_PASSARO_SEGUNDOS=600 node scripts/passaro-bancada.mjs
 ```
 
-O relatório JSON inclui intervalos de atualização visual, estados, apoios,
-triângulos, chamadas de desenho, contagem de recursos, heap após coleta
-forçada no Chromium e erros de execução.
+O modo padrão usa SwiftShader para reproduzir os ensaios por software. Para
+medir em um computador com GPU física e a aceleração do Chromium habilitada,
+execute um ensaio independente:
+
+```sh
+ORIGAMI_PASSARO_GPU=hardware ORIGAMI_PASSARO_SEGUNDOS=600 node scripts/passaro-bancada.mjs
+```
+
+No PowerShell do Windows:
+
+```powershell
+$env:ORIGAMI_PASSARO_GPU = 'hardware'
+$env:ORIGAMI_PASSARO_SEGUNDOS = '600'
+node scripts/passaro-bancada.mjs
+```
+
+A bancada rejeita renderizadores de software conhecidos no modo hardware.
+Confirme também a identificação da GPU e o estado da aceleração no navegador.
+O relatório JSON inclui duração observada, renderizador, apoios distintos,
+intervalos e taxa de atualizações da posição, estados, triângulos, chamadas
+de desenho, contagem de recursos, heap após coleta forçada e erros.
+A taxa de atualização é um indicador da animação e não uma prova isolada de
+quadros efetivamente apresentados. A meta de 60 FPS deve ser confirmada por
+uma captura de desempenho do compositor em hardware real.
+
+O JSON é gerado em `artifacts/passaro-bancada.json`, diretório ignorado pelo
+Git. Os seis apoios observados nos primeiros seis minutos não constituem um
+resultado final de dez minutos. Até recuperar o JSON completo ou repetir o
+ensaio, a duração integral e a meta de 60 FPS permanecem não verificadas.
 
 ## Comparação fora da criatura
 

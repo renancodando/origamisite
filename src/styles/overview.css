@@ -499,34 +499,3 @@
         transform: none;
     }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-    .overview-strip,
-    .overview-cards,
-    .overview-gallery {
-        transform-origin: center top;
-        transform: rotateX(calc((1 - var(--overview-face-open, 1)) * -57deg));
-    }
-    .overview-strip--servicos {
-        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7), 1);
-    }
-    .overview-strip--processo {
-        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7 - 0.2), 1);
-    }
-    .overview-cards {
-        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7 - 0.42), 1);
-    }
-    .overview-gallery {
-        --overview-face-open: clamp(0, calc(var(--overview-open, 1) * 1.7 - 0.65), 1);
-    }
-    .overview-models .origami-scene {
-        transform-origin: center 78%;
-        transform: rotateX(calc((1 - var(--overview-face-open, 1)) * -35deg));
-    }
-    .overview-folds:focus-within .overview-strip,
-    .overview-folds:focus-within .overview-cards,
-    .overview-folds:focus-within .overview-gallery,
-    .overview-folds:focus-within .overview-models .origami-scene {
-        transform: none;
-    }
-}

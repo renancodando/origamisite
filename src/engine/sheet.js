@@ -141,7 +141,7 @@ export function createSheet() {
 }
 
 const POSES = {
-    entrada: { spine: 0.025, wing: 0.06, side: 0.07, outer: 0.1, offset: 0.0 },
+    entrada: { spine: 0, wing: 0, side: 0, outer: 0, offset: 0 },
     inicio: { spine: 0.12, wing: 0.31, side: 0.39, outer: 0.48, offset: 0.4 },
     servicos: { spine: 0.19, wing: 0.38, side: 0.3, outer: 0.36, offset: 1.4 },
     processo: { spine: 0.28, wing: 0.42, side: 0.43, outer: 0.5, offset: 3.4 },
@@ -203,6 +203,36 @@ export function createCreaseHistory(sheet) {
             for (const crease of sheet.creases) {
                 const value = Math.min(1, Math.abs(angles[crease.id]) / crease.limit);
                 values[crease.id] = Math.max(values[crease.id], value);
+            }
+            return values;
+        },
+    };
+}
+
+// memória determinística: o máximo acumulado depende só da posição na entrada, nunca do caminho
+export function createCreaseMemory(sheet, { from = 'entrada', to = 'inicio', samples = 48 } = {}) {
+    const total = sheet.creases.length;
+    const table = new Float32Array((samples + 1) * total);
+    const angles = new Float64Array(total);
+    for (let step = 0; step <= samples; step += 1) {
+        fillPoseAngles(sheet, { from, to, t: step / samples }, angles);
+        for (const crease of sheet.creases) {
+            const value = Math.min(1, Math.abs(angles[crease.id]) / crease.limit);
+            const before = step ? table[(step - 1) * total + crease.id] : 0;
+            table[step * total + crease.id] = Math.max(before, value);
+        }
+    }
+    const values = new Float32Array(total);
+    return {
+        values,
+        at(position) {
+            const scaled = Math.min(1, Math.max(0, position)) * samples;
+            const low = Math.floor(scaled);
+            const high = Math.min(samples, low + 1);
+            const mix = scaled - low;
+            for (let id = 0; id < total; id += 1) {
+                const a = table[low * total + id];
+                values[id] = a + (table[high * total + id] - a) * mix;
             }
             return values;
         },

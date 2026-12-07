@@ -3,10 +3,12 @@ import test from 'node:test';
 import { getScrollFrame, transitionAt } from '../../src/animations/timeline.js';
 import {
     createCreaseHistory,
+    createCreaseMemory,
     createFoldSolver,
     createSheet,
     fillPoseAngles,
 } from '../../src/engine/sheet.js';
+// RNCWEB · física da folha
 
 const chapters = [
     'entrada',
@@ -137,4 +139,26 @@ test('a pose reversível não perde a intensidade histórica do vinco', () => {
     assert.deepEqual(snapshot(), first);
     assert.deepEqual(Array.from(history.visit(low)), foldedCreases);
     assert.ok(createCreaseHistory(sheet).values.every((value) => value === 0));
+});
+
+test('a folha de entrada é plana e a memória do vinco depende só da posição', () => {
+    const sheet = createSheet();
+    const flat = fillPoseAngles(sheet, { from: 'entrada', to: 'entrada', t: 0 });
+    assert.ok(Array.from(flat).every((angle) => angle === 0));
+
+    const memory = createCreaseMemory(sheet);
+    assert.ok(Array.from(memory.at(0)).every((value) => value === 0));
+    const middle = Array.from(memory.at(0.55));
+    memory.at(1);
+    memory.at(0.2);
+    assert.deepEqual(Array.from(memory.at(0.55)), middle);
+    assert.deepEqual(Array.from(createCreaseMemory(sheet).at(0.55)), middle);
+
+    let previous = Array.from(memory.at(0));
+    for (let step = 1; step <= 20; step += 1) {
+        const current = Array.from(memory.at(step / 20));
+        current.forEach((value, index) => assert.ok(value >= previous[index] - 1e-7));
+        previous = current;
+    }
+    assert.ok(previous.some((value) => value > 0.2));
 });

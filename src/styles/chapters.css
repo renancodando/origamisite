@@ -49,6 +49,7 @@
     font-weight: 560;
 }
 
+/* RNCWEB */
 .chapter-number {
     display: block;
     margin-bottom: 0.5rem;
@@ -623,49 +624,5 @@ details[open] > .local-fold,
     .service-face .disclosure-icon,
     .accordion-face .disclosure-icon {
         transition: none;
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .commerce-chapter {
-        --chapter-fold: calc(1 - var(--chapter-open, 1));
-    }
-
-    .chapter-heading {
-        transform: rotateX(calc(-30deg * var(--chapter-fold)));
-        transform-origin: center bottom;
-    }
-
-    .service-sheet::before,
-    .process-face::before,
-    .benefit-list > li::before {
-        transform: rotateX(calc(-66deg * var(--chapter-fold)));
-        transform-origin: center bottom;
-    }
-
-    .service-sheet:nth-child(even)::before,
-    .process-face:nth-child(even)::before,
-    .benefit-list > li:nth-child(even)::before {
-        transform: rotateX(calc(58deg * var(--chapter-fold)));
-        transform-origin: center top;
-    }
-
-    .service-face > svg:first-child,
-    .process-emblem > svg,
-    .benefit-list svg,
-    .review-stars svg {
-        transform: rotateX(calc(-78deg * var(--chapter-fold)));
-        transform-origin: center bottom;
-    }
-
-    .chapter-with-scene .origami-scene {
-        transform: rotateX(calc(-72deg * var(--chapter-fold)));
-        transform-origin: center 93%;
-    }
-
-    .review-face::before,
-    .accordion-face::before {
-        transform: rotateX(calc(-58deg * var(--chapter-fold)));
-        transform-origin: center bottom;
     }
 }

@@ -6,6 +6,28 @@
         <meta name="author" content="RNCWEB" />
         <meta name="theme-color" content="#f4eee6" />
         <!-- metadata -->
+        <script>
+            (function () {
+                var raiz = document.documentElement;
+                var navegacao = performance.getEntriesByType('navigation')[0];
+                raiz.classList.add('dobras');
+                if (location.hash && location.hash !== '#inicio')
+                    raiz.classList.add('dobras-ancora');
+                else if (navegacao && navegacao.type === 'reload')
+                    history.scrollRestoration = 'manual';
+                addEventListener(
+                    'error',
+                    function (evento) {
+                        if (evento.target && evento.target.tagName === 'SCRIPT')
+                            raiz.classList.remove('dobras');
+                    },
+                    true,
+                );
+                addEventListener('load', function () {
+                    if (!raiz.hasAttribute('data-dobras')) raiz.classList.remove('dobras');
+                });
+            })();
+        </script>
     </head>
     <body>
         <!-- site -->

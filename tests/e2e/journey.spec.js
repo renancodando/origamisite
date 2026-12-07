@@ -77,7 +77,7 @@ test('todos os capítulos aceitam acesso direto e o teclado mantém rolagem nati
 
     await page.goto('/?teste=teclado');
     await page.bringToFront();
-    await page.locator('#inicio .hero-eyebrow').click();
+    await page.locator('#inicio .folha').click({ position: { x: 12, y: 12 } });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await page.keyboard.press('PageDown');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -174,3 +174,4 @@ test('o fallback continua navegável quando WebGL2 está indisponível', async (
     await expectPageFits(page);
     expect(errors).toEqual([]);
 });
+// RNCWEB

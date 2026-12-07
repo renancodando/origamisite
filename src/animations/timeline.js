@@ -41,3 +41,10 @@ export function getScrollFrame(scrollY, stops) {
         progress,
     };
 }
+
+export const faixa = (value, start, end) =>
+    end <= start ? (value >= end ? 1 : 0) : clampProgress((value - start) / (end - start));
+
+export const suave = (t) => t * t * (3 - 2 * t);
+
+export const suaveSaida = (t) => 1 - (1 - t) * (1 - t);

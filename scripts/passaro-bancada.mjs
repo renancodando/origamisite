@@ -25,7 +25,10 @@ const amostras = [];
 let renderer;
 
 try {
-    const pagina = await navegador.newPage({ viewport: perfil[0] });
+    const pagina = await navegador.newPage({
+        viewport: { width: perfil[0].width, height: perfil[0].height },
+    });
+    const sessao = await pagina.context().newCDPSession(pagina);
     pagina.on('pageerror', (erro) => erros.push(erro.message));
     pagina.on('console', (mensagem) => {
         if (mensagem.type() === 'error') erros.push(mensagem.text());
@@ -125,8 +128,11 @@ try {
                 overflow: document.documentElement.scrollWidth - innerWidth,
             };
         });
+        await sessao.send('HeapProfiler.collectGarbage');
+        const heap = await sessao.send('Runtime.getHeapUsage');
         amostras.push({
             ...dados,
+            heapBytesAposGC: heap.usedSize,
             etapa: perfil[modo].etapa,
             segundos: (performance.now() - inicio) / 1000,
         });
@@ -138,6 +144,12 @@ try {
     assert.equal(new Set(amostras.map((item) => item.elementos)).size, 1);
     assert.equal(new Set(amostras.map((item) => item.geometrias)).size, 1);
     assert.ok(amostras.every((item) => item.overflow <= 1));
+    for (const { etapa } of perfil) {
+        const resolucoes = amostras
+            .filter((item) => item.etapa === etapa)
+            .map((item) => item.resolucao);
+        assert.ok(new Set(resolucoes).size <= 1, `o buffer mudou no perfil ${etapa}`);
+    }
     if (segundos >= 120) {
         const ultima = amostras.at(-1);
         assert.ok(ultima.estados.includes('voando') || ultima.estados.includes('planando'));

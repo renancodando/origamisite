@@ -42,6 +42,7 @@ html.medindo .folha {
     inset: 0 auto auto 0;
     max-width: none;
     pointer-events: none;
+    transform-origin: top left;
 }
 .passaro {
     position: fixed;

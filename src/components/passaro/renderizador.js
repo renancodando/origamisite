@@ -172,6 +172,7 @@ export function criarRenderizadorPassaro(canvas) {
     cena.add(sombra, sombraReal, escultura);
 
     let tamanho = 0;
+    let densidade = 0;
     let perdeu = false;
     let desenhos = 0;
     const perder = (evento) => {
@@ -189,16 +190,19 @@ export function criarRenderizadorPassaro(canvas) {
         intervalo: software ? 30 : limitado ? 22 : 15,
         pintar(pose, largura) {
             if (perdeu) return false;
-            const lado = Math.ceil(largura * 1.82);
-            if (lado !== tamanho) {
-                tamanho = lado;
-                const dpr = Math.min(devicePixelRatio || 1, limitado ? 1 : 1.55, 240 / lado);
+            const lado = largura * 1.82;
+            const base = Math.min(innerWidth, innerHeight) <= 540 ? 128 : 224;
+            const dpr = Math.min(devicePixelRatio || 1, limitado ? 1 : 1.55, 275 / base);
+            if (base !== tamanho || dpr !== densidade) {
+                tamanho = base;
+                densidade = dpr;
                 renderer.setPixelRatio(dpr);
-                renderer.setSize(lado, lado, false);
-                canvas.style.width = `${lado}px`;
-                canvas.style.height = `${lado}px`;
+                renderer.setSize(base, base, false);
+                canvas.style.width = `${base}px`;
+                canvas.style.height = `${base}px`;
             }
-            canvas.style.transform = `translate(${pose.x - lado / 2}px,${pose.y - lado / 2}px)`;
+            const alturaAparente = largura * (0.112 - pose.z * 0.062);
+            canvas.style.transform = `translate(${pose.x - lado / 2}px,${pose.y - lado / 2 + alturaAparente}px) scale(${lado / tamanho})`;
             escultura.rotation.set(
                 pose.inclinacao * 0.68 + 0.04,
                 pose.rumo * 0.92,

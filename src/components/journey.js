@@ -1,14 +1,17 @@
 // RNCWEB | OrigamiSite
-import { faixa, getScrollFrame, suave, suaveSaida } from '../animations/timeline.js';
+import {
+    faixa,
+    getScrollFrame,
+    suave,
+    suaveSaida,
+    TRILHO_DA_HEROI,
+} from '../animations/timeline.js';
 import { theme } from '../config/theme.js';
 import { criarFaces, marcarFluxo } from './dobras.js';
 import { criarEscultura } from './escultura.js';
 import { criarPassaro } from './passaro.js';
 
-// trilho fixado da hero: formação, leitura e desmontagem, em frações do trecho preso
-const FORMACAO = 0.6;
-const LEITURA = 0.1;
-const DOLLY = 0.14;
+const { formacao: FORMACAO, leitura: LEITURA, dolly: DOLLY } = TRILHO_DA_HEROI;
 
 export function mountJourney(root) {
     const html = document.documentElement;

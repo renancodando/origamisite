@@ -35,6 +35,18 @@ export function mountJourney(root) {
     const faces = criarFaces(root, { heroi: hero });
     const escultura = criarEscultura(hero.querySelector('.hero-art svg'));
     const esculturaFinal = criarEscultura(panorama?.querySelector('.hero-art svg'));
+    // ilustrações dos capítulos: a face que carrega a cena dá o q; dentro dela as esculturas dobram sozinhas
+    const cenas = new Map();
+    function varrerCenas() {
+        for (const svg of root.querySelectorAll('svg.origami-scene')) {
+            if (!cenas.has(svg)) cenas.set(svg, { escultura: criarEscultura(svg) });
+        }
+        for (const [svg, cena] of cenas) {
+            if (!svg.isConnected) cenas.delete(svg);
+            else cena.face = faces.cadeia(svg)[0];
+        }
+    }
+    varrerCenas();
     const passaro = criarPassaro(root, schedule);
     const capa = criarCapa(pin);
 
@@ -178,6 +190,11 @@ export function mountJourney(root) {
         }
         faces.pintar(estado);
         escultura.pintar(estado);
+        for (const { escultura: cena, face } of cenas.values()) {
+            // num cartão que ainda gira, a escultura espera ele passar da metade para levantar
+            const q = reduzido || !face ? 1 : face.sensor ? face.q : faixa(face.q, 0.4, 1);
+            cena.pintar({ reduzido, uForma: q, uSaida: 0 });
+        }
         const panoramaFace = faces.cadeia(panorama?.querySelector('.hero-art'))[0];
         esculturaFinal.pintar({ reduzido, uForma: panoramaFace ? panoramaFace.q : 1, uSaida: 0 });
         passaro.pintar({ ...estado, frame }, agora);
@@ -315,6 +332,7 @@ export function mountJourney(root) {
         if (registros.some((registro) => registro.type === 'childList')) {
             marcarFluxo(root);
             faces.varrer();
+            varrerCenas();
         }
         requestMeasure();
     }).observe(root.querySelector('main'), {

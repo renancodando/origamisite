@@ -73,7 +73,8 @@ export const FACES_EM_FLUXO = [
     ['paginacao', '.store-pagination', 'baixo'],
     ['nota', '.store-contact-note, .demo-note', 'cima', { pele: true }],
     ['diferencial', '.benefit-list > li', 'alternar'],
-    ['cena', '.chapter-with-scene .origami-scene', 'baixo'],
+    // a cena não gira inteira: cada escultura levanta e abre pelo núcleo de facetas, guiada por esta face
+    ['cena', '.chapter-with-scene .origami-scene', 'baixo', { sensor: true }],
     ['avaliacao', '.review-face', 'alternar'],
     ['controles', '.review-controls', 'baixo'],
     ['pergunta', '.faq-list > *', 'baixo'],
@@ -270,6 +271,19 @@ export function criarFaces(raiz, { heroi }) {
         return entrada <= saida ? [suave(entrada), face.dobra] : [suave(saida), 'cima'];
     }
 
+    // a cena só vale vista: abre com o centro dela entre 85% e 45% da altura da tela,
+    // senão as esculturas abriam ainda escondidas abaixo da dobra
+    function qDeSensor(face, { y, altura, cabecalho, maximo }) {
+        if (!face.visivel) return 1;
+        const centro = face.topo + face.altura / 2;
+        const fim = Math.min(centro - altura * 0.45, maximo);
+        const entrada = faixa(y, Math.min(centro - altura * 0.85, fim - 1), fim);
+        const bandaSaida = Math.max(1, Math.min(face.altura, 0.3 * altura));
+        const inicioSaida = face.topo + face.altura - cabecalho - bandaSaida;
+        const saida = 1 - faixa(y, inicioSaida, inicioSaida + bandaSaida);
+        return suave(Math.min(entrada, saida));
+    }
+
     function aplicar(face, q, dobra) {
         // igualdade exata: com tolerância a pose passava a depender do caminho da rolagem
         if (q === face.q && dobra === face.dobraAtual) return;
@@ -312,6 +326,7 @@ export function criarFaces(raiz, { heroi }) {
                         ? 1 - suave(faixa(estado.uSaida, ...face.saida))
                         : suave(faixa(estado.uForma, ...face.fase));
             } else if (face.tipo === 'fixa') q = suave(faixa(estado.uForma, ...face.fase));
+            else if (face.sensor) q = qDeSensor(face, estado);
             else [q, dobra] = qDeFluxo(face, estado);
             aplicar(face, q, dobra);
         }

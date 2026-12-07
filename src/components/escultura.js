@@ -175,10 +175,10 @@ const AMBIENTE = 0.74;
 const DIFUSA = 0.26;
 const REPOUSO = AMBIENTE + DIFUSA * LUZ[2];
 // câmera a distância finita: a aba que vem na direção de quem olha cresce, a que se afasta encolhe.
-// 2400 u é ~1,5 largura da arte, o olho de quem está na frente da tela; 1400 virava grande-angular
-const FOCO = 2400;
+// ~1,5 largura da arte é o olho de quem está na frente da tela; perto disso virava grande-angular
+const FOCO = 1.5625;
 // cada camada dobrada fica uma espessura acima da anterior; sem isso as abas empilhadas brigavam pela frente
-const ESPESSURA = 0.7;
+const ESPESSURA = 0.7 / 1536;
 // fração da janela da parte em que a faceta-base se levanta antes das outras abrirem
 const PE = 0.3;
 const VERSO = [248, 244, 237];
@@ -371,6 +371,12 @@ function lerCor(texto) {
         const h = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
         return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
     }
+    const srgb = /^color\(srgb ([^)]+)\)$/
+        .exec(texto ?? '')?.[1]
+        .split(/[\s/]+/)
+        .map(Number);
+    if (srgb?.length >= 3 && srgb.slice(0, 3).every(Number.isFinite))
+        return srgb.slice(0, 3).map((canal) => Math.round(canal * 255));
     const canais = /^rgba?\(([^)]+)\)$/
         .exec(texto ?? '')?.[1]
         .split(/[\s,/]+/)
@@ -393,8 +399,26 @@ function classificar(elemento) {
     return 'faceta';
 }
 
+function lerPoligono(texto) {
+    const numeros = (texto ?? '')
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+    if (numeros.length < 6 || numeros.length % 2 || !numeros.every(Number.isFinite)) return null;
+    const segmentos = [];
+    for (let k = 0; k < numeros.length; k += 2)
+        segmentos.push({ c: k ? 'L' : 'M', p: [numeros[k], numeros[k + 1]] });
+    segmentos.push({ c: 'Z', p: [] });
+    return segmentos;
+}
+
 function prepararFaceta(elemento, ordem) {
-    const segmentos = elemento.tagName === 'path' ? lerCaminho(elemento.getAttribute('d')) : null;
+    const poligono = elemento.tagName === 'polygon';
+    const segmentos = poligono
+        ? lerPoligono(elemento.getAttribute('points'))
+        : elemento.tagName === 'path'
+          ? lerCaminho(elemento.getAttribute('d'))
+          : null;
     const pontos = segmentos ? contornos(segmentos) : [caixa(elemento)].filter(Boolean);
     if (!pontos.length) return null;
     return {
@@ -402,11 +426,13 @@ function prepararFaceta(elemento, ordem) {
         ordem,
         tipo: classificar(elemento),
         segmentos,
+        poligono,
         contornos: pontos,
         bordas: arestas(pontos),
         centro: centroide(pontos.flat()),
         original: {
             d: elemento.getAttribute('d'),
+            points: elemento.getAttribute('points'),
             fill: elemento.getAttribute('fill'),
             transform: elemento.getAttribute('transform'),
         },
@@ -493,6 +519,16 @@ function montarArvore(facetas, raiz) {
 }
 
 function dobradicaDaParte(elemento, id) {
+    // cena dos capítulos: a escultura levanta da linha do chão, a base da própria caixa
+    if (id === 'cena') {
+        const cantos = caixa(elemento);
+        if (!cantos) return null;
+        const xs = cantos.map(([x]) => x);
+        return {
+            a: [(Math.min(...xs) + Math.max(...xs)) / 2, Math.max(...cantos.map(([, y]) => y))],
+            d: [1, 0],
+        };
+    }
     if (/^folha-\d+-[ab]$/.test(id)) return { a: [0, 0], d: [0, 1] };
     if (/^folha-\d+$/.test(id)) return colocacao(elemento.firstElementChild);
     return DOBRADICAS[id];
@@ -501,7 +537,12 @@ function dobradicaDaParte(elemento, id) {
 function montarParte(elemento) {
     const id = elemento.dataset.parte;
     const regra = dobradicaDaParte(elemento, id);
-    const fases = FASES[id];
+    const propria = elemento.dataset.fase?.split(' ').map(Number);
+    const fases =
+        FASES[id] ??
+        (propria?.length === 2 && propria.every(Number.isFinite)
+            ? [propria, [1 - propria[1], 1 - propria[0]]]
+            : null);
     if (!regra || !fases) return null;
     const filhos = [...elemento.children];
     const preparadas = filhos
@@ -540,12 +581,9 @@ function montarParte(elemento) {
         const dono = facetas.findLast((faceta) => dentro(decalque.centro, faceta.contornos));
         decalque.dono = dono ?? facetas[0];
     }
-    const local = Boolean(
-        elemento.parentElement?.closest('g[transform]:not([data-parte])') &&
-        elemento.parentElement
-            .closest('[data-parte]')
-            ?.contains(elemento.parentElement.closest('g[transform]:not([data-parte])')),
-    );
+    const grupo = elemento.parentElement?.closest('g[transform]:not([data-parte])');
+    const envolve = elemento.parentElement?.closest('[data-parte]');
+    const local = Boolean(grupo && (!envolve || envolve.contains(grupo)));
     return {
         el: elemento,
         id,
@@ -579,6 +617,9 @@ export function criarEscultura(svg) {
     const olho = caixaDaArte?.width
         ? [caixaDaArte.x + caixaDaArte.width / 2, caixaDaArte.y + caixaDaArte.height / 2]
         : [0, 0];
+    const largura = caixaDaArte?.width || 1536;
+    const foco = FOCO * largura;
+    const espessura = ESPESSURA * largura;
     const porElemento = new Map(partes.map((parte) => [parte.el, parte]));
     // a sub-parte nasce presa à aba da parte de cima que contém o seu vinco
     for (const parte of partes) {
@@ -625,7 +666,10 @@ export function criarEscultura(svg) {
     for (const parte of partes) {
         for (const faceta of parte.facetas) {
             const ref = /^url\(#([^)]+)\)$/.exec(faceta.original.fill ?? '')?.[1];
-            const cor = lerCor(faceta.original.fill);
+            // color-mix das cenas só vira número depois de resolvido pelo navegador
+            const cor =
+                lerCor(faceta.original.fill) ??
+                (ref ? null : lerCor(getComputedStyle(faceta.el).fill));
             faceta.tinta =
                 ref && paleta(ref)
                     ? { gradiente: paleta(ref), id: `${ref}-luz-${parte.id}-${faceta.ordem}` }
@@ -658,21 +702,23 @@ export function criarEscultura(svg) {
         return `url(#${tinta.id})`;
     }
 
-    function caminho(segmentos, m, perspectiva) {
+    function caminho(segmentos, m, perspectiva, comoPontos) {
         let texto = '';
         for (const { c, p } of segmentos) {
-            texto += c;
+            if (!comoPontos) texto += c;
             for (let k = 0; k < p.length; k += 2) {
                 const x = p[k];
                 const y = p[k + 1];
                 let px = m[0] * x + m[1] * y + m[9];
                 let py = m[3] * x + m[4] * y + m[10];
                 if (perspectiva) {
-                    const f = FOCO / (FOCO - (m[6] * x + m[7] * y + m[11]));
+                    const f = foco / (foco - (m[6] * x + m[7] * y + m[11]));
                     px = olho[0] + (px - olho[0]) * f;
                     py = olho[1] + (py - olho[1]) * f;
                 }
-                texto += `${k ? ' ' : ''}${fixo(px)} ${fixo(py)}`;
+                texto += comoPontos
+                    ? `${texto ? ' ' : ''}${fixo(px)},${fixo(py)}`
+                    : `${k ? ' ' : ''}${fixo(px)} ${fixo(py)}`;
             }
         }
         return texto;
@@ -680,7 +726,7 @@ export function criarEscultura(svg) {
 
     function afim(m, centro, perspectiva) {
         const [, , z] = aplicar3d(m, centro);
-        const k = perspectiva ? FOCO / (FOCO - z) : 1;
+        const k = perspectiva ? foco / (foco - z) : 1;
         const ox = perspectiva ? olho[0] : 0;
         const oy = perspectiva ? olho[1] : 0;
         return [m[0] * k, m[3] * k, m[1] * k, m[4] * k, ox + (m[9] - ox) * k, oy + (m[10] - oy) * k]
@@ -691,7 +737,7 @@ export function criarEscultura(svg) {
     function encara(m, centro, perspectiva) {
         const normal = [m[2], m[5], m[8]];
         const [x, y, z] = aplicar3d(m, centro);
-        const vista = perspectiva ? [olho[0] - x, olho[1] - y, FOCO - z] : [0, 0, 1];
+        const vista = perspectiva ? [olho[0] - x, olho[1] - y, foco - z] : [0, 0, 1];
         const frente = normal[0] * vista[0] + normal[1] * vista[1] + normal[2] * vista[2] >= 0;
         return { frente, brilho: brilhoDe(frente ? normal : normal.map((v) => -v)) };
     }
@@ -704,7 +750,11 @@ export function criarEscultura(svg) {
             return;
         }
         item.assentada = false;
-        if (segmentos) el.setAttribute('d', caminho(segmentos, m, perspectiva));
+        if (segmentos)
+            el.setAttribute(
+                item.poligono ? 'points' : 'd',
+                caminho(segmentos, m, perspectiva, item.poligono),
+            );
         else el.setAttribute('transform', `matrix(${afim(m, item.centro, perspectiva)})`);
         if (item.tipo === 'decalque') {
             if (frente) el.removeAttribute('visibility');
@@ -731,7 +781,7 @@ export function criarEscultura(svg) {
 
     function repousar(item) {
         const { el, original } = item;
-        for (const nome of ['d', 'fill', 'transform']) {
+        for (const nome of ['d', 'points', 'fill', 'transform']) {
             if (original[nome] === null) el.removeAttribute(nome);
             else if (original[nome] !== undefined) el.setAttribute(nome, original[nome]);
         }
@@ -779,7 +829,7 @@ export function criarEscultura(svg) {
                 const aberta = suave(faixa(q, ...faceta.janela));
                 faceta.m = compor(
                     parte.facetas[faceta.pai].m,
-                    girar(faceta.vinco, 180 * (1 - aberta), ESPESSURA),
+                    girar(faceta.vinco, 180 * (1 - aberta), espessura),
                 );
             }
             const plana = ehIdentidade(faceta.m);
@@ -821,7 +871,22 @@ export function criarEscultura(svg) {
         ordenar(parte, parte.chavesDeOrigem);
     }
 
+    // sombra de contato da cena: cresce com a escultura levantando do chão; com tudo plano ela nem existe
+    const sombrasDoChao = svg
+        ? [...svg.querySelectorAll('[data-sombra]')].map((el) => ({
+              el,
+              opacidade: Number(el.getAttribute('opacity') ?? 1),
+          }))
+        : [];
+    let chaoAtual = -1;
+
     function pintar({ uForma, uSaida, reduzido }) {
+        const chao = reduzido ? 1 : suave(faixa(uSaida > 0 ? 1 - uSaida : uForma, 0, PE));
+        if (chao !== chaoAtual) {
+            chaoAtual = chao;
+            for (const { el, opacidade } of sombrasDoChao)
+                el.style.opacity = chao >= 1 ? '' : (opacidade * chao).toFixed(3);
+        }
         for (const parte of partes) {
             let q = 1;
             if (!reduzido) {

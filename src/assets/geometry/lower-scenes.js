@@ -50,13 +50,26 @@ const facets = (faces, colors = paper) =>
 const crease = (coordinates, opacity = '.62') =>
     `<path d="${coordinates}" fill="none" stroke="#fff9ec" stroke-width=".65" stroke-opacity="${opacity}" stroke-linejoin="round"/>`;
 
-function sculpture(contents, className = '') {
-    return `<g class="scene-sculpture ${className}">${contents}</g>`;
+// cada escultura é uma parte dobrável: levanta do chão da cena e abre as facetas em anéis.
+// as janelas escalonam na ordem de desenho, a de trás primeiro
+let ordemNaCena = 0;
+function sculpture(
+    contents,
+    className = '',
+    transform = '',
+    inicio = Math.min(0.36, ordemNaCena * 0.12),
+) {
+    ordemNaCena += 1;
+    const parte = `data-parte="cena" data-fase="${inicio.toFixed(2)} ${(inicio + 0.64).toFixed(2)}"`;
+    // com grupo transformado, a parte fica por dentro dele: as facetas dobram no próprio sistema
+    return transform
+        ? `<g class="scene-sculpture ${className}"><g transform="${transform}"><g ${parte}>${contents}</g></g></g>`
+        : `<g class="scene-sculpture ${className}" ${parte}>${contents}</g>`;
 }
 
 function shop() {
     return `
-        <ellipse cx="135" cy="150" rx="125" ry="9" fill="#6d5340" opacity=".19"/>
+        <ellipse cx="135" cy="150" rx="125" ry="9" fill="#6d5340" opacity=".19" data-sombra/>
         ${sculpture(
             `
             ${facets([
@@ -82,7 +95,6 @@ function shop() {
         )}
         ${sculpture(
             `
-            <g transform="matrix(.86 .18 -.27 .97 151 1)">
                 <rect x="5" y="3" width="61" height="141" rx="8" fill="#705238"/>
                 <rect x="1" width="61" height="139" rx="7" fill="#f2e2ca"/>
                 <path d="M5 6Q7 2 12 2H52Q59 2 59 9V132Q58 137 52 137H10Q4 137 4 131Z" fill="#f6ead7"/>
@@ -110,13 +122,12 @@ function shop() {
                     .join('')}
                 <circle cx="33" cy="37" r="2.8" fill="#f9efdb"/><circle cx="39" cy="34" r="1" fill="#574938"/>
                 <path d="M62 32v31m2 5v17" stroke="#dcc3a1" stroke-width="1.5"/>
-            </g>
         `,
             'scene-shop-rear',
+            'matrix(.86 .18 -.27 .97 151 1)',
         )}
         ${sculpture(
             `
-            <g transform="matrix(.92 -.19 .28 .94 53 24)">
                 <rect x="3" y="0" width="72" height="134" rx="8" fill="#383533"/>
                 <rect x="0" y="1" width="72" height="132" rx="7" fill="#a9b2b8" stroke="#f4e1c9" stroke-width="1.6"/>
                 ${facets(
@@ -144,9 +155,9 @@ function shop() {
                 <path d="M28 4h19l-2 3H30Z" fill="#20292e"/>
                 <circle cx="38" cy="124" r="2.7" fill="#2b3132"/>
                 <path d="M73 35v24m1 5v11" stroke="#ded2c3" stroke-width="1"/>
-            </g>
         `,
             'scene-shop-front',
+            'matrix(.92 -.19 .28 .94 53 24)',
         )}
         ${sculpture(
             `
@@ -231,14 +242,21 @@ function about(brand) {
             ${crease('M95 9l58 21 37 49m-70-52-1 40m-38-31L19 72M45 68v54M68 61l3 57', '.72')}
         `,
             'scene-facade',
+            '',
+            0.12,
         )}
-        ${facets([
-            [10, '1,126 43,118 90,120 112,122 163,124 238,115 211,138 67,136'],
-            [0, '1,126 43,118 90,120 67,136'],
-            [4, '43,118 90,120 112,122 67,136'],
-            [2, '112,122 163,124 157,135 67,136'],
-            [1, '163,124 238,115 211,138 157,135'],
-        ])}
+        ${sculpture(
+            facets([
+                [10, '1,126 43,118 90,120 112,122 163,124 238,115 211,138 67,136'],
+                [0, '1,126 43,118 90,120 67,136'],
+                [4, '43,118 90,120 112,122 67,136'],
+                [2, '112,122 163,124 157,135 67,136'],
+                [1, '163,124 238,115 211,138 157,135'],
+            ]),
+            'scene-ground',
+            '',
+            0,
+        )}
     `;
 }
 
@@ -364,7 +382,6 @@ function modelSheet(mode, brand) {
     const offset = mode === 'final' ? 7 : 0;
     return sculpture(
         `
-        <g transform="translate(${offset} 0)">
             ${facets([
                 [1, '7,28 34,14 60,20 78,12 98,20 132,13 153,26 159,76 2,77'],
                 [8, '7,28 34,14 29,40'],
@@ -395,9 +412,9 @@ function modelSheet(mode, brand) {
                 )
                 .join('')}
             ${crease('M7 28l22 12 32-8 32-2 31 4 29-8')}
-        </g>
     `,
         `scene-${mode}`,
+        `translate(${offset} 0)`,
     );
 }
 
@@ -418,5 +435,6 @@ export function renderScene(name, className = '', brand = defaultBrand) {
     const scene = scenes[name];
     if (!scene) return '';
     const [viewBox, render] = scene;
+    ordemNaCena = 0;
     return `<svg class="origami-scene origami-scene--${name} ${className}" xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" aria-hidden="true" focusable="false">${render(brand)}</svg>`;
 }

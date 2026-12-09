@@ -8,7 +8,7 @@ import { renderPaperRelief } from '../components/paper-relief.js';
 const benefits = [
     ['bolt', 'Reparo rápido'],
     ['shield', 'Garantia'],
-    ['diamond', 'Peças originais'],
+    ['diamond', 'Peças de qualidade'],
     ['headset', 'Atendimento especializado'],
 ];
 
@@ -90,7 +90,7 @@ export function renderHero({ artwork = '', brand = defaultBrand } = {}) {
         ${renderPaperRelief('main-paper')}
         <div class="hero-art" aria-hidden="true">${scopeArtwork(sculpture.replace('xMidYMax', 'xMidYMid'), 'main')}</div>
         ${introduction}
-        <ul class="hero-benefits" aria-label="Diferenciais apresentados na demonstração">
+        <ul class="hero-benefits" aria-label="Diferenciais da assistência">
             ${benefits
                 .map(
                     ([symbol, label], index) =>
@@ -98,7 +98,7 @@ export function renderHero({ artwork = '', brand = defaultBrand } = {}) {
                 )
                 .join('')}
         </ul>
-        <small class="hero-demo-label"${face('rotulo-demo')}>Diferenciais ilustrativos</small>
+        <small class="hero-demo-label"${face('rotulo-demo')}>Prévia personalizada</small>
     </div>`;
     return `<section id="inicio" class="hero chapter" data-chapter="inicio">
         <span class="capa-trilho" aria-hidden="true"></span>

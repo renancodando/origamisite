@@ -65,7 +65,7 @@ export function mountContact(root, repository) {
         const problem = String(data.get('problem')).trim();
         const service = form.elements.namedItem('service').selectedOptions[0].textContent;
         const message = [
-            'Olá! Gostaria de solicitar um orçamento.',
+            'Olá, LucasCellBH! Gostaria de solicitar um orçamento.',
             contactName ? `Nome: ${contactName}` : '',
             `Aparelho: ${model}`,
             `Serviço: ${service}`,

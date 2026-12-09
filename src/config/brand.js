@@ -1,12 +1,12 @@
-// RNCWEB | OrigamiSite
+// RNCWEB | OrigamiSite — demonstração LucasCellBH
 export const brand = Object.freeze({
-    name: 'RNCWEB',
-    shortName: 'RNCWEB',
+    name: 'LucasCellBH',
+    shortName: 'LUCASCELLBH',
     slogan: 'Tecnologia em novas dobras.',
-    description: 'Reparo, desempenho e confiança para o seu dispositivo.',
+    description: 'Assistência técnica especializada em celulares no Centro de Belo Horizonte. Diagnóstico, troca de telas e baterias e reparos avançados em placa.',
     logoMode: 'procedural',
     logoSrc: null,
-    logoAlt: 'RNCWEB',
+    logoAlt: 'LucasCellBH',
     aspectRatio: 1,
     favicon: '/favicon.svg',
 });

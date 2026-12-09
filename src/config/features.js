@@ -1,6 +1,6 @@
 export const features = {
     loja: true,
-    avaliacoes: true,
+    avaliacoes: false,
     faq: true,
     diagnostico: true,
 };

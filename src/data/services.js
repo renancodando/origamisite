@@ -20,10 +20,10 @@ export const services = [
         id: 'reparo-de-placa',
         icon: 'chip',
         name: 'Reparo de Placa',
-        description: 'Análise de falhas eletrônicas.',
+        description: 'Reparos avançados em placa e falhas eletrônicas.',
         symptoms: 'Aparelho que não liga, reinícios recorrentes ou falhas intermitentes.',
         details:
-            'Inspeção técnica dos circuitos para identificar a origem da falha e avaliar o reparo.',
+            'Diagnóstico de placa e avaliação de reparos em componentes como PMIC, FPC e CPU, conforme o modelo.',
     },
     {
         id: 'conectores',
@@ -36,10 +36,10 @@ export const services = [
     {
         id: 'outros-servicos',
         icon: 'layers',
-        name: 'Outros Serviços',
-        description: 'Câmeras, áudio, software e manutenção.',
+        name: 'Oxidação e líquidos',
+        description: 'Avaliação de aparelhos molhados ou oxidados.',
         symptoms:
-            'Câmera com falhas, som baixo, aplicativos instáveis ou necessidade de manutenção.',
-        details: 'Triagem do sintoma e consulta de compatibilidade com o modelo do dispositivo.',
+            'Contato com líquidos, umidade, corrosão ou falhas após molhar o aparelho.',
+        details: 'Desligue o aparelho e procure uma avaliação técnica. A possibilidade de recuperação depende dos danos.',
     },
 ];
